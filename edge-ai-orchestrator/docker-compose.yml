@@ -1,0 +1,95 @@
+version: "3.8"
+
+services:
+  orchestrator:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: edge-ai-orchestrator
+    command: ["python", "-c", "from orchestrator.api.app import orchestrator_service; print('Central Orchestrator Running on :8000')"]
+    ports:
+      - "8000:8000"
+    environment:
+      - ORCHESTRATOR_PORT=8000
+      - LOG_LEVEL=INFO
+    networks:
+      - edge-ai-mesh
+
+  edge-node-1:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: edge-node-1-low
+    command: ["python", "-c", "from edge_agents.agent.node_agent import EdgeNodeAgent; a = EdgeNodeAgent('edge-node-1', 'RPi4-Low', 'low', ram_total_mb=2048, battery_powered=True); print('Edge Node 1 Active')"]
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 2048M
+    environment:
+      - NODE_ID=edge-node-1
+      - NODE_TIER=low
+      - BATTERY_POWERED=true
+    depends_on:
+      - orchestrator
+    networks:
+      - edge-ai-mesh
+
+  edge-node-2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: edge-node-2-medium
+    command: ["python", "-c", "from edge_agents.agent.node_agent import EdgeNodeAgent; a = EdgeNodeAgent('edge-node-2', 'JetsonNano-Med', 'medium', ram_total_mb=4096); print('Edge Node 2 Active')"]
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 4096M
+    environment:
+      - NODE_ID=edge-node-2
+      - NODE_TIER=medium
+      - HAS_GPU=true
+    depends_on:
+      - orchestrator
+    networks:
+      - edge-ai-mesh
+
+  edge-node-3:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: edge-node-3-high
+    command: ["python", "-c", "from edge_agents.agent.node_agent import EdgeNodeAgent; a = EdgeNodeAgent('edge-node-3', 'JetsonAGX-High', 'high', ram_total_mb=16384); print('Edge Node 3 Active')"]
+    deploy:
+      resources:
+        limits:
+          cpus: "4.0"
+          memory: 8192M
+    environment:
+      - NODE_ID=edge-node-3
+      - NODE_TIER=high
+      - HAS_GPU=true
+    depends_on:
+      - orchestrator
+    networks:
+      - edge-ai-mesh
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: edge-ai-dashboard
+    command: ["streamlit", "run", "dashboard/app.py", "--server.port=8501", "--server.address=0.0.0.0"]
+    ports:
+      - "8501:8501"
+    environment:
+      - ORCHESTRATOR_URL=http://orchestrator:8000
+    depends_on:
+      - orchestrator
+    networks:
+      - edge-ai-mesh
+
+networks:
+  edge-ai-mesh:
+    driver: bridge

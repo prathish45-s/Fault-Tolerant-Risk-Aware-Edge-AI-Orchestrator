@@ -1,0 +1,110 @@
+{
+  "dataset": "ImageNet-1K (ILSVRC2012 Validation Set)",
+  "models": [
+    {
+      "id": "mobilenet_v3_small",
+      "name": "MobileNetV3-Small",
+      "version": "v1.0",
+      "framework": "PyTorch / ONNX",
+      "model_size_mb": 9.8,
+      "min_ram_mb": 180,
+      "top1_accuracy_pct": 67.4,
+      "top5_accuracy_pct": 87.2,
+      "gflops": 0.06,
+      "parameters_million": 2.5,
+      "expected_latency_ms": {
+        "low": 75.0,
+        "medium": 38.0,
+        "high": 12.0,
+        "cloud": 18.0
+      },
+      "energy_cost_joules": 0.85,
+      "hardware_compatibility": ["cpu", "gpu", "tpu"],
+      "classification_categories": ["objects", "animals", "vehicles", "electronics"]
+    },
+    {
+      "id": "squeezenet_v1_1",
+      "name": "SqueezeNet-v1.1",
+      "version": "v1.1",
+      "framework": "PyTorch / ONNX",
+      "model_size_mb": 4.9,
+      "min_ram_mb": 120,
+      "top1_accuracy_pct": 58.1,
+      "top5_accuracy_pct": 80.3,
+      "gflops": 0.35,
+      "parameters_million": 1.2,
+      "expected_latency_ms": {
+        "low": 60.0,
+        "medium": 32.0,
+        "high": 9.0,
+        "cloud": 15.0
+      },
+      "energy_cost_joules": 0.65,
+      "hardware_compatibility": ["cpu", "gpu"],
+      "classification_categories": ["general_edge"]
+    },
+    {
+      "id": "mobilenet_v3_large",
+      "name": "MobileNetV3-Large",
+      "version": "v1.0",
+      "framework": "PyTorch / ONNX",
+      "model_size_mb": 21.5,
+      "min_ram_mb": 340,
+      "top1_accuracy_pct": 75.2,
+      "top5_accuracy_pct": 92.4,
+      "gflops": 0.22,
+      "parameters_million": 5.4,
+      "expected_latency_ms": {
+        "low": 185.0,
+        "medium": 72.0,
+        "high": 22.0,
+        "cloud": 24.0
+      },
+      "energy_cost_joules": 1.95,
+      "hardware_compatibility": ["cpu", "gpu", "tpu"],
+      "classification_categories": ["high_precision_edge"]
+    },
+    {
+      "id": "resnet18",
+      "name": "ResNet-18",
+      "version": "v1.5",
+      "framework": "PyTorch / ONNX",
+      "model_size_mb": 44.6,
+      "min_ram_mb": 512,
+      "top1_accuracy_pct": 69.8,
+      "top5_accuracy_pct": 89.1,
+      "gflops": 1.82,
+      "parameters_million": 11.7,
+      "expected_latency_ms": {
+        "low": 320.0,
+        "medium": 95.0,
+        "high": 28.0,
+        "cloud": 30.0
+      },
+      "energy_cost_joules": 3.40,
+      "hardware_compatibility": ["cpu", "gpu"],
+      "classification_categories": ["robust_vision"]
+    },
+    {
+      "id": "efficientnet_b0",
+      "name": "EfficientNet-B0",
+      "version": "v1.0",
+      "framework": "PyTorch / ONNX",
+      "model_size_mb": 29.0,
+      "min_ram_mb": 420,
+      "top1_accuracy_pct": 77.1,
+      "top5_accuracy_pct": 93.3,
+      "gflops": 0.39,
+      "parameters_million": 5.3,
+      "expected_latency_ms": {
+        "low": 240.0,
+        "medium": 88.0,
+        "high": 24.0,
+        "cloud": 22.0
+      },
+      "energy_cost_joules": 2.65,
+      "hardware_compatibility": ["cpu", "gpu"],
+      "classification_categories": ["maximum_accuracy"]
+    }
+  ]
+}

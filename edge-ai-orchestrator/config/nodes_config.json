@@ -1,0 +1,72 @@
+{
+  "nodes": [
+    {
+      "id": "edge-node-1",
+      "name": "Edge Node 1 (Raspberry Pi 4 Class)",
+      "tier": "low",
+      "cpu_cores": 4,
+      "cpu_frequency_ghz": 1.5,
+      "ram_total_mb": 2048,
+      "has_gpu": false,
+      "gpu_name": null,
+      "battery_powered": true,
+      "initial_battery_pct": 38.0,
+      "base_temperature_c": 52.0,
+      "base_latency_ms": 45.0,
+      "max_queue_capacity": 5,
+      "energy_efficiency_factor": 1.8,
+      "supported_models": ["mobilenet_v3_small", "squeezenet_v1_1"]
+    },
+    {
+      "id": "edge-node-2",
+      "name": "Edge Node 2 (NVIDIA Jetson Nano Class)",
+      "tier": "medium",
+      "cpu_cores": 4,
+      "cpu_frequency_ghz": 2.1,
+      "ram_total_mb": 4096,
+      "has_gpu": true,
+      "gpu_name": "Maxwell 128-core",
+      "battery_powered": false,
+      "initial_battery_pct": 100.0,
+      "base_temperature_c": 44.0,
+      "base_latency_ms": 25.0,
+      "max_queue_capacity": 10,
+      "energy_efficiency_factor": 1.2,
+      "supported_models": ["mobilenet_v3_small", "mobilenet_v3_large", "resnet18"]
+    },
+    {
+      "id": "edge-node-3",
+      "name": "Edge Node 3 (Jetson AGX Orin Class)",
+      "tier": "high",
+      "cpu_cores": 8,
+      "cpu_frequency_ghz": 2.8,
+      "ram_total_mb": 16384,
+      "has_gpu": true,
+      "gpu_name": "Ampere 2048-core + Tensor",
+      "battery_powered": false,
+      "initial_battery_pct": 100.0,
+      "base_temperature_c": 39.0,
+      "base_latency_ms": 12.0,
+      "max_queue_capacity": 25,
+      "energy_efficiency_factor": 0.8,
+      "supported_models": ["mobilenet_v3_small", "mobilenet_v3_large", "resnet18", "efficientnet_b0"]
+    }
+  ],
+  "cloud_fallback": {
+    "id": "cloud-worker-1",
+    "name": "Cloud Fallback Worker (Google Cloud c3-highcpu-8)",
+    "tier": "cloud",
+    "cpu_cores": 16,
+    "ram_total_mb": 32768,
+    "has_gpu": true,
+    "gpu_name": "NVIDIA L4 24GB",
+    "battery_powered": false,
+    "initial_battery_pct": 100.0,
+    "base_temperature_c": 32.0,
+    "base_latency_ms": 110.0,
+    "max_queue_capacity": 100,
+    "energy_efficiency_factor": 3.5,
+    "cost_per_task_usd": 0.0012,
+    "supported_models": ["mobilenet_v3_small", "mobilenet_v3_large", "resnet18", "efficientnet_b0"]
+  }
+}

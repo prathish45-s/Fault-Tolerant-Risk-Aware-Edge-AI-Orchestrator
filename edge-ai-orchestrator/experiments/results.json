@@ -1,0 +1,50 @@
+{
+  "ROUND_ROBIN": {
+    "algorithm": "ROUND_ROBIN",
+    "total_tasks": 40,
+    "completed": 36,
+    "failed": 4,
+    "completion_rate_pct": 90.0,
+    "sla_violations": 0,
+    "sla_violation_rate_pct": 0.0,
+    "avg_latency_ms": 88.0,
+    "avg_energy_joules": 0.4299,
+    "migrations_or_recoveries": 0
+  },
+  "LEAST_LOADED": {
+    "algorithm": "LEAST_LOADED",
+    "total_tasks": 40,
+    "completed": 38,
+    "failed": 2,
+    "completion_rate_pct": 95.0,
+    "sla_violations": 0,
+    "sla_violation_rate_pct": 0.0,
+    "avg_latency_ms": 68.51,
+    "avg_energy_joules": 0.4291,
+    "migrations_or_recoveries": 0
+  },
+  "FIXED_THRESHOLD": {
+    "algorithm": "FIXED_THRESHOLD",
+    "total_tasks": 40,
+    "completed": 38,
+    "failed": 2,
+    "completion_rate_pct": 95.0,
+    "sla_violations": 0,
+    "sla_violation_rate_pct": 0.0,
+    "avg_latency_ms": 82.65,
+    "avg_energy_joules": 0.4576,
+    "migrations_or_recoveries": 0
+  },
+  "PROPOSED_RISK_AWARE": {
+    "algorithm": "PROPOSED_RISK_AWARE",
+    "total_tasks": 40,
+    "completed": 38,
+    "failed": 2,
+    "completion_rate_pct": 95.0,
+    "sla_violations": 0,
+    "sla_violation_rate_pct": 0.0,
+    "avg_latency_ms": 63.18,
+    "avg_energy_joules": 0.9929,
+    "migrations_or_recoveries": 0
+  }
+}

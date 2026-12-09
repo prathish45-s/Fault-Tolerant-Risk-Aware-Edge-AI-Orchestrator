@@ -1,0 +1,6 @@
+{
+  "name": "Fault-Tolerant Risk-Aware Edge-AI Orchestrator",
+  "description": "Multi-action orchestrator for continuous AI inference across resource-constrained edge devices with autonomous failure prediction, model switching, migration, and cloud fallback.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

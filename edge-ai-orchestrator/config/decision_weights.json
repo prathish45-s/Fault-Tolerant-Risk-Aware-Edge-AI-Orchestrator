@@ -1,0 +1,37 @@
+{
+  "sla_constraints": {
+    "max_allowed_risk_score": 0.75,
+    "max_queue_wait_ms": 300.0,
+    "heartbeat_timeout_seconds": 6.0,
+    "task_execution_timeout_seconds": 15.0,
+    "max_retries": 3,
+    "migration_penalty_ms": 40.0,
+    "replication_threshold_risk": 0.65
+  },
+  "weights": {
+    "risk_score_weight": 0.30,
+    "latency_margin_weight": 0.25,
+    "accuracy_satisfaction_weight": 0.20,
+    "resource_headroom_weight": 0.15,
+    "energy_cost_weight": 0.10
+  },
+  "thresholds": {
+    "risk_categories": {
+      "low": 0.35,
+      "medium": 0.60,
+      "high": 0.80,
+      "critical": 1.00
+    },
+    "cpu_overload_pct": 82.0,
+    "ram_overload_pct": 85.0,
+    "temperature_throttle_c": 75.0,
+    "battery_critical_pct": 18.0
+  },
+  "recovery_costs": {
+    "keep": 0.0,
+    "switch_model": 1.2,
+    "migrate": 3.8,
+    "replicate": 5.5,
+    "cloud_fallback": 8.0
+  }
+}
