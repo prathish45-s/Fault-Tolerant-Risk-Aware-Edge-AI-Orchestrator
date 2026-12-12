@@ -1,0 +1,339 @@
+{
+  "created_at_utc": "2026-12-12T17:41:51.836762+00:00",
+  "host": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "node": {
+      "exit_code": 0,
+      "stdout": "v24.18.0",
+      "stderr": ""
+    },
+    "npm": {
+      "exit_code": 0,
+      "stdout": "12.2.1",
+      "stderr": ""
+    },
+    "torch": {
+      "version": "2.11.0+cu128",
+      "cuda_available": true,
+      "cuda_version": "12.8",
+      "cuda_device": "NVIDIA GeForce RTX 3050 Laptop GPU"
+    }
+  },
+  "docker": {
+    "version": {
+      "exit_code": 0,
+      "stdout": "{\"Client\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.1\",\"ApiVersion\":\"1.57\",\"DefaultAPIVersion\":\"1.57\",\"GitCommit\":\"c48360f\",\"GoVersion\":\"go1.27.4\",\"Os\":\"windows\",\"Arch\":\"amd64\",\"BuildTime\":\"Tue Nov 24 19:49:13 2026\",\"Context\":\"desktop-linux\"},\"Server\":{\"Platform\":{\"Name\":\"Docker Desktop 4.102.0 (247973)\"},\"Version\":\"29.10.1\",\"ApiVersion\":\"1.57\",\"MinAPIVersion\":\"1.40\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"Components\":[{\"Name\":\"Engine\",\"Version\":\"29.10.1\",\"Details\":{\"ApiVersion\":\"1.57\",\"Arch\":\"amd64\",\"BuildTime\":\"Tue Nov 24 19:44:43 2026\",\"Experimental\":\"false\",\"GitCommit\":\"54cd494\",\"GoVersion\":\"go1.27.4\",\"KernelVersion\":\"6.18.33.2-microsoft-standard-WSL2\",\"MinAPIVersion\":\"1.40\",\"Module\":\"github.com/moby/moby/v2\",\"ModuleVersion\":\"v2.0.0-beta.31+54cd494d0b39\",\"Os\":\"linux\"}},{\"Name\":\"containerd\",\"Version\":\"v2.4.2\",\"Details\":{\"GitCommit\":\"b7a25261e029d68978bbf290df0a62fc819b3c51\"}},{\"Name\":\"runc\",\"Version\":\"1.5.3\",\"Details\":{\"GitCommit\":\"v1.5.3-0-g46365c62\"}},{\"Name\":\"docker-init\",\"Version\":\"0.19.0\",\"Details\":{\"GitCommit\":\"de40ad0\"}}],\"GitCommit\":\"54cd494\",\"GoVersion\":\"go1.27.4\",\"KernelVersion\":\"6.18.33.2-microsoft-standard-WSL2\",\"BuildTime\":\"2026-11-24T19:44:43.000000000+00:00\"}}",
+      "stderr": ""
+    },
+    "compose_config_validation": {
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "containers": {
+      "exit_code": 0,
+      "stdout": "/edge-ai-orchestrator|edge-ai-orchestrator-orchestrator|sha256:0d0d162789c251d252a390c04739e2eaa84b1f98c509865deb47483032d786f0|running\n/edge-node-1-low|edge-ai-orchestrator-edge-node-1|sha256:6d440cc14aa4d8257a2a80bd71ac53217db3db5732da2ed32e80d6a0295fecfa|running\n/edge-node-2-medium|edge-ai-orchestrator-edge-node-2|sha256:da42d45cddc6cd55ab368baf7e0bb0fbc4fa19fcc5954844affaec0f30c329a2|running\n/edge-node-3-high|edge-ai-orchestrator-edge-node-3|sha256:8267f0647cc8596256f37aff1f788decc02cf8f9f9d2a070d02808ebf3fb2d3f|running\n/cloud-worker-1|edge-ai-orchestrator-cloud-worker|sha256:6e66a8d420acdc32f76ba41cf83cc8bffb3ea71e07095760dd81e207c5c165f0|running\n/edge-ai-dashboard|edge-ai-orchestrator-dashboard|sha256:ea01293719db9a86138c2e1e38dc9a2f64abc016a5d0a70407d558101c4368d5|running",
+      "stderr": ""
+    },
+    "container_python_packages": {
+      "exit_code": 0,
+      "stdout": "altair==6.2.2\nannotated-doc==0.0.6\nannotated-types==0.8.0\nanyio==4.16.0\nattrs==26.1.0\ncertifi==2026.11.20\ncharset-normalizer==3.5.3\nclick==8.5.1\ncloudpickle==3.1.3\ncontourpy==1.3.2\ncuda-bindings==13.4.4\ncuda-pathfinder==1.8.3\ncuda-toolkit==13.0.3.0\ncycler==0.12.1\nexceptiongroup==1.3.2\nfastapi==0.162.5\nfilelock==4.1.0\nfonttools==4.65.0\nfsspec==2026.9.0\ngreenlet==3.5.6\nh11==0.16.0\nhttptools==0.9.0\nidna==3.22\niniconfig==2.3.1\nitsdangerous==2.2.0\nJinja2==3.1.6\njoblib==1.6.0\njsonschema==4.26.0\njsonschema-specifications==2025.9.1\nkiwisolver==1.5.1\nMarkupSafe==3.0.4\nmatplotlib==3.10.9\nmpmath==1.3.0\nnarwhals==2.30.0\nnetworkx==3.4.2\nnumpy==2.2.6\nnvidia-cublas==13.1.1.3\nnvidia-cuda-cupti==13.0.85\nnvidia-cuda-nvrtc==13.0.88\nnvidia-cuda-runtime==13.0.96\nnvidia-cudnn-cu13==9.24.0.43\nnvidia-cufft==12.0.0.61\nnvidia-cufile==1.15.1.6\nnvidia-curand==10.4.0.35\nnvidia-cusolver==12.0.4.66\nnvidia-cusparse==12.6.3.3\nnvidia-cusparselt-cu13==0.8.1\nnvidia-nccl-cu13==2.30.7\nnvidia-nvjitlink==13.5.79\nnvidia-nvshmem-cu13==3.4.5\nnvidia-nvtx==13.0.85\nopentelemetry-api==1.46.1\npackaging==26.3\npandas==2.3.3\npillow==12.3.0\npluggy==1.7.0\nprotobuf==7.37.0\npsutil==7.2.2\npyarrow==25.0.1\npydantic==2.14.4\npydantic_core==2.50.5\npydeck==0.9.4\nPygments==2.21.0\npyparsing==3.3.3\npytest==9.2.0\npython-dateutil==3.0.0\npython-dotenv==1.2.4\npython-multipart==0.0.32\npytz==2026.6\nPyYAML==6.0.4\nreferencing==0.37.0\nrequests==2.34.2\nrpds-py==0.30.0\nscikit-learn==1.7.2\nscipy==1.15.3\nsix==1.17.0\nSQLAlchemy==2.0.59\nstarlette==1.7.0\nstreamlit==1.65.0\nsympy==1.14.0\nthreadpoolctl==3.8.0\ntoml==0.10.2\ntomli==2.5.0\ntorch==2.14.1\ntorchvision==0.29.2\ntriton==3.8.0\ntyping-inspection==0.4.5\ntyping_extensions==4.16.0\ntzdata==2026.6\nurllib3==2.8.0\nuvicorn==0.54.0\nuvloop==0.24.0\nwatchdog==6.0.0\nwatchfiles==1.3.0\nwebsockets==16.1.1",
+      "stderr": ""
+    },
+    "image_build_validation": "PASS"
+  },
+  "file_sha256": {
+    "dockerfile": "ab61a647e968df59d4666d79417abc81375104f886d4bc1f90cac27dd6147d25",
+    "compose": "2f780c6d7dce78e37807f2a5e18f57d8b95c2ad89ab63985642965289bc03870",
+    "python_requirements": "294627979adcfc4f26fdc45736c7f9db7989c77fcedee8fafdb114734e2ee93a",
+    "model_registry": "fd7dc81989335026960e2b0a83d94424d5ef289f77f1108dbb0cd7e94c557488",
+    "dataset_manifest": "c1b8dcba575aa606a0257fb03c4a659c057aca4af4faaf835184d1cbc89dac84",
+    "spss_syntax": "d0501ceeed22a99de642534adbc238be68f06da43b2c18fa71e4d5229092d718",
+    "npm_package": "df4507e1352889acd514b4af0ee23972b47dc32e112831e930d16a1438ce0bca",
+    "npm_lock": "8da537127189235a847dbcff9057d3772cee9c51a99cc4f519f79b0f7897af17"
+  },
+  "checkpoint_sha256": {
+    "mobilenet_v3_small_oxford_iiit_pet_37.pth": "f81218afb56699e28d3bbe08237e33f317ec767088500d71c55657f69c6eb8de",
+    "resnet18_oxford_iiit_pet_37.pth": "5001d7ca77351d747ae5742b3040bfcf279dab0516d28dfd2e783833e5e40093"
+  },
+  "python_environment": [
+    "Jinja2==3.1.6",
+    "MarkupSafe==3.0.3",
+    "PyYAML==6.0.4",
+    "Pygments==2.21.0",
+    "SQLAlchemy==2.1.10",
+    "altair==6.4.0",
+    "annotated-doc==0.0.7",
+    "annotated-types==0.8.0",
+    "anyio==4.16.0",
+    "attrs==26.1.0",
+    "certifi==2026.11.20",
+    "charset-normalizer==3.5.3",
+    "click==8.5.1",
+    "cloudpickle==3.1.3",
+    "colorama==0.4.6",
+    "contourpy==1.4.0",
+    "cycler==0.12.1",
+    "fastapi==0.168.0",
+    "filelock==4.2.4",
+    "fonttools==4.69.1",
+    "fsspec==2026.9.0",
+    "h11==0.16.0",
+    "httptools==0.9.0",
+    "idna==3.22",
+    "iniconfig==2.3.1",
+    "itsdangerous==2.2.0",
+    "joblib==1.6.0",
+    "jsonschema-specifications==2025.9.1",
+    "jsonschema==4.26.0",
+    "kiwisolver==1.5.1",
+    "matplotlib==3.11.2",
+    "mpmath==1.3.0",
+    "narwhals==2.31.0",
+    "networkx==3.7",
+    "numpy==2.5.4",
+    "opentelemetry-api==1.46.1",
+    "packaging==26.4",
+    "pandas==3.1.2",
+    "pillow==13.0.0",
+    "pip==26.3.1",
+    "pluggy==1.7.0",
+    "protobuf==7.37.0",
+    "psutil==7.2.2",
+    "pyarrow==26.0.1",
+    "pydantic==2.14.4",
+    "pydantic_core==2.50.5",
+    "pydeck==0.9.4",
+    "pyparsing==3.3.3",
+    "pytest==9.2.0",
+    "python-dateutil==4.0.0",
+    "python-dotenv==1.2.4",
+    "python-multipart==0.0.34",
+    "referencing==0.37.0",
+    "requests==2.34.2",
+    "rpds-py==2026.9.1",
+    "scikit-learn==1.10.0",
+    "scipy==1.18.1",
+    "setuptools==78.1.0",
+    "starlette==1.10.0",
+    "streamlit==1.68.0",
+    "sympy==1.14.0",
+    "threadpoolctl==3.8.0",
+    "torch==2.11.0+cu128",
+    "torchvision==0.26.0+cu128",
+    "typing-inspection==0.4.5",
+    "typing_extensions==4.16.0",
+    "tzdata==2026.6",
+    "urllib3==2.8.0",
+    "uvicorn==0.56.0",
+    "watchdog==7.1.1",
+    "watchfiles==1.3.0",
+    "websockets==17.4"
+  ],
+  "scheduler_experiment_runs": [
+    {
+      "run_id": "S1-seed-2031-LEAST_LOADED-73e1ccbb",
+      "paired_block_id": "S1-seed-2031",
+      "seed": 2031,
+      "algorithm": "LEAST_LOADED",
+      "run_order": 1,
+      "scenario_id": "S1",
+      "initial_state_reset": true,
+      "initial_state_snapshot_sha256": "57a5d39b10e7e9edf5eb59eac3615bb69d632b1d411bac7440a101acfb397b53"
+    },
+    {
+      "run_id": "S1-seed-2031-PROPOSED_RISK_AWARE-d757bfe2",
+      "paired_block_id": "S1-seed-2031",
+      "seed": 2031,
+      "algorithm": "PROPOSED_RISK_AWARE",
+      "run_order": 2,
+      "scenario_id": "S1",
+      "initial_state_reset": true,
+      "initial_state_snapshot_sha256": "ec950a382d062b5e1e8e04a83afa3b83b93fa689f9513f5c83ce14709b0dd1ed"
+    },
+    {
+      "run_id": "S1-seed-2031-FIXED_THRESHOLD-718c5215",
+      "paired_block_id": "S1-seed-2031",
+      "seed": 2031,
+      "algorithm": "FIXED_THRESHOLD",
+      "run_order": 3,
+      "scenario_id": "S1",
+      "initial_state_reset": true,
+      "initial_state_snapshot_sha256": "a01f753d3b6854e4d79fa74979cc020019411b037f3f8ee8e5799f239b0db8b4"
+    },
+    {
+      "run_id": "S1-seed-2031-ROUND_ROBIN-035ba6b2",
+      "paired_block_id": "S1-seed-2031",
+      "seed": 2031,
+      "algorithm": "ROUND_ROBIN",
+      "run_order": 4,
+      "scenario_id": "S1",
+      "initial_state_reset": true,
+      "initial_state_snapshot_sha256": "5c8c94d69ae74cbb27c2cd6c57cf9dcd155f2b24643d797e38d48d806fd45be0"
+    },
+    {
+      "run_id": "S1-seed-2032-ROUND_ROBIN-f71a3304",
+      "paired_block_id": "S1-seed-2032",
+      "seed": 2032,
+      "algorithm": "ROUND_ROBIN",
+      "run_order": 1,
+      "scenario_id": "S1",
+      "initial_state_reset": true,
+      "initial_state_snapshot_sha256": "55301d1c1f435bd404fa6bd1d3a32e97312bf88d876bbb6c08062a4ea8c4204c"
+    },
+    {
+      "run_id": "S1-seed-2032-FIXED_THRESHOLD-ffcadc35",
+      "paired_block_id": "S1-seed-2032",
+      "seed": 2032,
+      "algorithm": "FIXED_THRESHOLD",
+      "run_order": 2,
+      "scenario_id": "S1",
+      "initial_state_reset": true,
+      "initial_state_snapshot_sha256": "31bae3c35e6b74fdc4a519e3efe4aeb2722272dd2f062666483453b716d6213c"
+    },
+    {
+      "run_id": "S1-seed-2032-LEAST_LOADED-ee122c1f",
+      "paired_block_id": "S1-seed-2032",
+      "seed": 2032,
+      "algorithm": "LEAST_LOADED",
+      "run_order": 3,
+      "scenario_id": "S1",
+      "initial_state_reset": true,
+      "initial_state_snapshot_sha256": "319296248fba87705af2fdc0accb29e6b495d3fca37497414b84f68b4cc06a59"
+    },
+    {
+      "run_id": "S1-seed-2032-PROPOSED_RISK_AWARE-0c3bff15",
+      "paired_block_id": "S1-seed-2032",
+      "seed": 2032,
+      "algorithm": "PROPOSED_RISK_AWARE",
+      "run_order": 4,
+      "scenario_id": "S1",
+      "initial_state_reset": true,
+      "initial_state_snapshot_sha256": "c0f05b6045f812ca91ca93e1174841bbf2085d735c9d49df668dcafb38254a58"
+    },
+    {
+      "run_id": "S1-seed-2033-PROPOSED_RISK_AWARE-7fba391a",
+      "paired_block_id": "S1-seed-2033",
+      "seed": 2033,
+      "algorithm": "PROPOSED_RISK_AWARE",
+      "run_order": 1,
+      "scenario_id": "S1",
+      "initial_state_reset": true,
+      "initial_state_snapshot_sha256": "dcdafe5fde3f78fb47a3284783b6091aabe4ffecf14b73cc522c3122a82de2d9"
+    },
+    {
+      "run_id": "S1-seed-2033-ROUND_ROBIN-1d4b45d9",
+      "paired_block_id": "S1-seed-2033",
+      "seed": 2033,
+      "algorithm": "ROUND_ROBIN",
+      "run_order": 2,
+      "scenario_id": "S1",
+      "initial_state_reset": true,
+      "initial_state_snapshot_sha256": "cef5b44d7dd34dc21b905f73596d0c05678e8efcc2e97b1450a6ce92cc44c61c"
+    },
+    {
+      "run_id": "S1-seed-2033-FIXED_THRESHOLD-39efb918",
+      "paired_block_id": "S1-seed-2033",
+      "seed": 2033,
+      "algorithm": "FIXED_THRESHOLD",
+      "run_order": 3,
+      "scenario_id": "S1",
+      "initial_state_reset": true,
+      "initial_state_snapshot_sha256": "f4bc676a4e6ab51aacecdfa94b147a6148dfa7c201b7eb0cbc9134262454be31"
+    },
+    {
+      "run_id": "S1-seed-2033-LEAST_LOADED-39426467",
+      "paired_block_id": "S1-seed-2033",
+      "seed": 2033,
+      "algorithm": "LEAST_LOADED",
+      "run_order": 4,
+      "scenario_id": "S1",
+      "initial_state_reset": true,
+      "initial_state_snapshot_sha256": "20165e57199c227ed3470d5d4734556129c86507c18b6322fef5939b8d63fa40"
+    },
+    {
+      "run_id": "S1-seed-2034-ROUND_ROBIN-e88aba0c",
+      "paired_block_id": "S1-seed-2034",
+      "seed": 2034,
+      "algorithm": "ROUND_ROBIN",
+      "run_order": 1,
+      "scenario_id": "S1",
+      "initial_state_reset": true,
+      "initial_state_snapshot_sha256": "5336a00a32130875f1ca3e07af845025ba3d73d74574cb4ff9e52ea64fbbb9e0"
+    },
+    {
+      "run_id": "S1-seed-2034-LEAST_LOADED-7149e5f1",
+      "paired_block_id": "S1-seed-2034",
+      "seed": 2034,
+      "algorithm": "LEAST_LOADED",
+      "run_order": 2,
+      "scenario_id": "S1",
+      "initial_state_reset": true,
+      "initial_state_snapshot_sha256": "f9db27ab98f64cebcf046e11cf94038f18724dd6f209e77b05c62395322b87be"
+    },
+    {
+      "run_id": "S1-seed-2034-FIXED_THRESHOLD-3146a5e9",
+      "paired_block_id": "S1-seed-2034",
+      "seed": 2034,
+      "algorithm": "FIXED_THRESHOLD",
+      "run_order": 3,
+      "scenario_id": "S1",
+      "initial_state_reset": true,
+      "initial_state_snapshot_sha256": "561d779c79d82d33a17fd08336aeeace68daf3685556be7d2c7fec221805400d"
+    },
+    {
+      "run_id": "S1-seed-2034-PROPOSED_RISK_AWARE-bfd1fd18",
+      "paired_block_id": "S1-seed-2034",
+      "seed": 2034,
+      "algorithm": "PROPOSED_RISK_AWARE",
+      "run_order": 4,
+      "scenario_id": "S1",
+      "initial_state_reset": true,
+      "initial_state_snapshot_sha256": "44588de8965c10fece3c3b1b1f0f69def31645c6a632748782142eb209dde3f1"
+    },
+    {
+      "run_id": "S1-seed-2035-FIXED_THRESHOLD-8eadb4d4",
+      "paired_block_id": "S1-seed-2035",
+      "seed": 2035,
+      "algorithm": "FIXED_THRESHOLD",
+      "run_order": 1,
+      "scenario_id": "S1",
+      "initial_state_reset": true,
+      "initial_state_snapshot_sha256": "985e9f5a65339e0ff295a2259f12ac895704900b19c09a66a2ad36f0dbac4f5d"
+    },
+    {
+      "run_id": "S1-seed-2035-ROUND_ROBIN-c6e628a1",
+      "paired_block_id": "S1-seed-2035",
+      "seed": 2035,
+      "algorithm": "ROUND_ROBIN",
+      "run_order": 2,
+      "scenario_id": "S1",
+      "initial_state_reset": true,
+      "initial_state_snapshot_sha256": "2d7f9e64372766fe24fc58d850b9ea77b96036e08ba4e63cb49289d1622baffa"
+    },
+    {
+      "run_id": "S1-seed-2035-PROPOSED_RISK_AWARE-06524746",
+      "paired_block_id": "S1-seed-2035",
+      "seed": 2035,
+      "algorithm": "PROPOSED_RISK_AWARE",
+      "run_order": 3,
+      "scenario_id": "S1",
+      "initial_state_reset": true,
+      "initial_state_snapshot_sha256": "fb39679f1c8ed69c5bb7d502ea2b7f58e31fe398900e1f12b56c4230d90aa47e"
+    },
+    {
+      "run_id": "S1-seed-2035-LEAST_LOADED-4db0ce98",
+      "paired_block_id": "S1-seed-2035",
+      "seed": 2035,
+      "algorithm": "LEAST_LOADED",
+      "run_order": 4,
+      "scenario_id": "S1",
+      "initial_state_reset": true,
+      "initial_state_snapshot_sha256": "d36df16575d61d4c4f1c032e100a0d675f9855add957aae39a487fe402bb7221"
+    }
+  ],
+  "execution_order_seeded": true,
+  "missing_measurements": "CSV empty cells remain missing; no missing field is coerced to zero.",
+  "spss_executable": null
+}

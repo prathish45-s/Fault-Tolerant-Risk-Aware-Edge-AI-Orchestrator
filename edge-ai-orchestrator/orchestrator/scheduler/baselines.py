@@ -43,7 +43,10 @@ class RoundRobinScheduler(BaseScheduler):
         node_tiers: Dict[str, str],
         model_registry: ModelRegistry
     ) -> OrchestratorDecision:
-        nodes = [nid for nid, t in telemetries.items() if t.is_available]
+        nodes = [
+            nid for nid, t in telemetries.items()
+            if nid in node_tiers and t.is_available
+        ]
         if not nodes:
             # Fallback if no available nodes
             return OrchestratorDecision(
@@ -76,7 +79,10 @@ class LeastLoadedScheduler(BaseScheduler):
         node_tiers: Dict[str, str],
         model_registry: ModelRegistry
     ) -> OrchestratorDecision:
-        available_nodes = [nid for nid, t in telemetries.items() if t.is_available]
+        available_nodes = [
+            nid for nid, t in telemetries.items()
+            if nid in node_tiers and t.is_available
+        ]
         if not available_nodes:
             return OrchestratorDecision(
                 task_id=task.task_id,
@@ -113,7 +119,7 @@ class FixedThresholdScheduler(BaseScheduler):
         model_registry: ModelRegistry
     ) -> OrchestratorDecision:
         for nid, telem in telemetries.items():
-            if not telem.is_available:
+            if nid not in node_tiers or not telem.is_available:
                 continue
             if telem.cpu_percent < self.cpu_threshold and telem.queue_length < self.queue_threshold:
                 return OrchestratorDecision(
@@ -125,7 +131,10 @@ class FixedThresholdScheduler(BaseScheduler):
                 )
 
         # If all nodes exceed threshold, pick the one with lowest CPU
-        available = [nid for nid, t in telemetries.items() if t.is_available]
+        available = [
+            nid for nid, t in telemetries.items()
+            if nid in node_tiers and t.is_available
+        ]
         if available:
             available.sort(key=lambda nid: telemetries[nid].cpu_percent)
             best = available[0]

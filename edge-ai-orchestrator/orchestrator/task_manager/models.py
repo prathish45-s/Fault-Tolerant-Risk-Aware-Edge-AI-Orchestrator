@@ -41,6 +41,8 @@ class SchedulingAlgorithm(str, Enum):
 @dataclass
 class EdgeNodeTelemetry:
     node_id: str
+    name: str = ""
+    tier: str = "unknown"
     timestamp: float = field(default_factory=time.time)
     cpu_percent: float = 0.0
     cpu_trend: float = 0.0  # slope over last N ticks (%/tick)
@@ -55,12 +57,14 @@ class EdgeNodeTelemetry:
     battery_percent: float = 100.0  # labeled simulated
     is_battery_simulated: bool = True
     network_latency_ms: float = 20.0
+    network_measurement_source: str = "unknown"
     queue_length: int = 0
     active_tasks: int = 0
     is_available: bool = True
     last_heartbeat: float = field(default_factory=time.time)
     consecutive_failures: int = 0
     injected_fault: Optional[str] = None
+    telemetry_source: str = "psutil_or_cgroup"
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -95,6 +99,20 @@ class ModelProfile:
     expected_latency_ms: Dict[str, float]
     energy_cost_joules: float
     hardware_compatibility: List[str]
+    dataset_name: Optional[str] = None
+    validation_accuracy_pct: Optional[float] = None
+    validation_top5_accuracy_pct: Optional[float] = None
+    test_accuracy_pct: Optional[float] = None
+    test_top5_accuracy_pct: Optional[float] = None
+    mean_inference_latency_ms: Optional[float] = None
+    p95_inference_latency_ms: Optional[float] = None
+    latency_profile_device: Optional[str] = None
+    inference_latency_by_device: Dict[str, Dict[str, float]] = field(default_factory=dict)
+    checkpoint_location: Optional[str] = None
+    checkpoint_sha256: Optional[str] = None
+    validation_split: Optional[str] = None
+    test_split: Optional[str] = None
+    latency_profile_statistic: Optional[str] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -120,10 +138,10 @@ class InferenceTask:
     started_at: Optional[float] = None
     completed_at: Optional[float] = None
     execution_time_ms: float = 0.0
-    measured_accuracy_pct: float = 0.0
+    measured_accuracy_pct: Optional[float] = None
     predicted_label: Optional[str] = None
     confidence_score: float = 0.0
-    energy_consumed_joules: float = 0.0
+    energy_consumed_joules: Optional[float] = None
     sla_violated: bool = False
     error_message: Optional[str] = None
 

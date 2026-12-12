@@ -26,31 +26,83 @@ class ModelRegistry:
             # Fallback inline defaults
             self._init_defaults()
             return
-            
-        try:
-            with open(file_path, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                self.dataset_info = data.get("dataset", "ImageNet-1K")
-                for m in data.get("models", []):
-                    profile = ModelProfile(
-                        id=m["id"],
-                        name=m["name"],
-                        version=m["version"],
-                        framework=m["framework"],
-                        model_size_mb=float(m["model_size_mb"]),
-                        min_ram_mb=float(m["min_ram_mb"]),
-                        top1_accuracy_pct=float(m["top1_accuracy_pct"]),
-                        top5_accuracy_pct=float(m["top5_accuracy_pct"]),
-                        gflops=float(m["gflops"]),
-                        parameters_million=float(m["parameters_million"]),
-                        expected_latency_ms=m["expected_latency_ms"],
-                        energy_cost_joules=float(m["energy_cost_joules"]),
-                        hardware_compatibility=m["hardware_compatibility"]
-                    )
-                    self.models[profile.id] = profile
-        except Exception as e:
-            print(f"[ModelRegistry] Failed to load config {file_path}: {e}, using defaults.")
-            self._init_defaults()
+
+        with open(file_path, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+        self.dataset_info = data.get("dataset", "ImageNet-1K")
+        self.models.clear()
+        for model_data in data.get("models", []):
+            profile = ModelProfile(
+                id=model_data["id"],
+                name=model_data["name"],
+                version=model_data["version"],
+                framework=model_data["framework"],
+                model_size_mb=float(model_data["model_size_mb"]),
+                min_ram_mb=float(model_data["min_ram_mb"]),
+                # Runtime feasibility and model selection must use validation
+                # performance. Held-out test metrics are reporting-only.
+                top1_accuracy_pct=float(
+                    model_data.get("validation_accuracy_pct")
+                    if model_data.get("validation_accuracy_pct") is not None
+                    else model_data["top1_accuracy_pct"]
+                ),
+                top5_accuracy_pct=float(
+                    model_data.get("validation_top5_accuracy_pct")
+                    if model_data.get("validation_top5_accuracy_pct") is not None
+                    else model_data["top5_accuracy_pct"]
+                ),
+                gflops=float(model_data["gflops"]),
+                parameters_million=float(model_data["parameters_million"]),
+                expected_latency_ms={
+                    tier: float(latency)
+                    for tier, latency in model_data["expected_latency_ms"].items()
+                },
+                energy_cost_joules=float(model_data["energy_cost_joules"]),
+                hardware_compatibility=list(model_data["hardware_compatibility"]),
+                dataset_name=model_data.get("dataset_name"),
+                validation_accuracy_pct=(
+                    float(model_data["validation_accuracy_pct"])
+                    if model_data.get("validation_accuracy_pct") is not None
+                    else None
+                ),
+                validation_top5_accuracy_pct=(
+                    float(model_data["validation_top5_accuracy_pct"])
+                    if model_data.get("validation_top5_accuracy_pct") is not None
+                    else None
+                ),
+                test_accuracy_pct=(
+                    float(model_data["test_accuracy_pct"])
+                    if model_data.get("test_accuracy_pct") is not None
+                    else None
+                ),
+                test_top5_accuracy_pct=(
+                    float(model_data["test_top5_accuracy_pct"])
+                    if model_data.get("test_top5_accuracy_pct") is not None
+                    else None
+                ),
+                mean_inference_latency_ms=(
+                    float(model_data["mean_inference_latency_ms"])
+                    if model_data.get("mean_inference_latency_ms") is not None
+                    else None
+                ),
+                p95_inference_latency_ms=(
+                    float(model_data["p95_inference_latency_ms"])
+                    if model_data.get("p95_inference_latency_ms") is not None
+                    else None
+                ),
+                latency_profile_device=model_data.get("latency_profile_device"),
+                inference_latency_by_device=model_data.get(
+                    "inference_latency_by_device", {}
+                ),
+                checkpoint_location=model_data.get("checkpoint_location"),
+                checkpoint_sha256=model_data.get("checkpoint_sha256"),
+                validation_split=model_data.get("validation_split"),
+                test_split=model_data.get("test_split"),
+                latency_profile_statistic=model_data.get(
+                    "latency_profile_statistic"
+                ),
+            )
+            self.models[profile.id] = profile
 
     def _init_defaults(self):
         default_small = ModelProfile(
@@ -103,10 +155,13 @@ class ModelRegistry:
         Finds all models that satisfy hard constraints:
         1. Memory requirement <= available_ram_mb
         2. Expected latency on node_tier <= deadline_ms
-        3. Documented Top-1 accuracy >= min_accuracy_pct
+        3. Validation-set Top-1 accuracy >= min_accuracy_pct
         """
         feasible = []
+        executable_model_ids = {"mobilenet_v3_small", "resnet18"}
         for model in self.models.values():
+            if model.id not in executable_model_ids:
+                continue
             if model.min_ram_mb > available_ram_mb:
                 continue
             expected_lat = model.expected_latency_ms.get(node_tier, 999.0)
@@ -131,7 +186,11 @@ class ModelRegistry:
         feasible = self.find_feasible_models(node_tier, available_ram_mb, deadline_ms, min_accuracy_pct)
         if not feasible:
             # If no model strictly meets min accuracy, fallback to fastest model fitting RAM
-            candidates = [m for m in self.models.values() if m.min_ram_mb <= available_ram_mb]
+            executable_model_ids = {"mobilenet_v3_small", "resnet18"}
+            candidates = [
+                m for m in self.models.values()
+                if m.id in executable_model_ids and m.min_ram_mb <= available_ram_mb
+            ]
             if candidates:
                 candidates.sort(key=lambda m: m.expected_latency_ms.get(node_tier, 999.0))
                 return candidates[0]

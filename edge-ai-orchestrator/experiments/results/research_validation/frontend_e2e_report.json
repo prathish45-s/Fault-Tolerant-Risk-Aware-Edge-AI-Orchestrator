@@ -1,0 +1,283 @@
+{
+  "config": {
+    "argv": [
+      "D:\\IDE\\NodeJs\\node.exe",
+      "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\node_modules\\@playwright\\test\\cli.js",
+      "test"
+    ],
+    "configFile": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\playwright.config.ts",
+    "rootDir": "D:/Project/Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/Project/Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/Project/Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\e2e",
+        "snapshotDir": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\e2e",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 30000,
+        "use": {
+          "baseURL": "http://127.0.0.1:3000",
+          "trace": "retain-on-failure",
+          "screenshot": "only-on-failure",
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.8195.19 Safari/537.36",
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium",
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "edge-ai-orchestrator/experiments/results/research_validation/frontend_e2e_report.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.66.0",
+    "workers": 8,
+    "webServer": {
+      "command": "npm run build && npm run start",
+      "url": "http://127.0.0.1:3000/api/health",
+      "reuseExistingServer": false,
+      "env": {
+        "ACSetupSvcPort": "23210",
+        "ALLUSERSPROFILE": "C:\\ProgramData",
+        "APPDATA": "C:\\Users\\prathish\\AppData\\Roaming",
+        "APPLICATION_INSIGHTS_NO_STATSBEAT": "true",
+        "ChocolateyInstall": "C:\\ProgramData\\chocolatey",
+        "ChocolateyLastPathUpdate": "134270080686819035",
+        "CHROME_CRASHPAD_PIPE_NAME": "\\\\.\\pipe\\crashpad_24996_GJNACBDQWDFVEVIQ",
+        "CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS": "1",
+        "CODEX_CI": "1",
+        "CODEX_INTERNAL_ORIGINATOR_OVERRIDE": "codex_vscode",
+        "CODEX_PERMISSION_PROFILE": ":workspace",
+        "CODEX_SANDBOX_NETWORK_DISABLED": "1",
+        "CODEX_SESSION_ID": "01a26ac6-101e-7ca3-a92b-fef4fc61994b",
+        "CODEX_THREAD_ID": "01a26ac6-101e-7ca3-a92b-fef4fc61994b",
+        "CODEX_TOOL_CALL_ID": "exec-242d3bfd-677b-4cc9-b15f-2441c35a0d0b",
+        "CODEX_VERSION": "0.177.3",
+        "COLOR": "0",
+        "COLORTERM": "",
+        "CommonProgramFiles": "C:\\Program Files\\Common Files",
+        "CommonProgramFiles(x86)": "C:\\Program Files (x86)\\Common Files",
+        "CommonProgramW6432": "C:\\Program Files\\Common Files",
+        "COMPUTERNAME": "DESKTOP-31N3DFL",
+        "ComSpec": "C:\\WINDOWS\\system32\\cmd.exe",
+        "DokanLibrary2": "C:\\Program Files\\Dokan\\Dokan Library-2.3.1\\",
+        "DokanLibrary2_LibraryPath_x64": "C:\\Program Files\\Dokan\\Dokan Library-2.3.1\\lib\\",
+        "DokanLibrary2_LibraryPath_x86": "C:\\Program Files\\Dokan\\Dokan Library-2.3.1\\x86\\lib\\",
+        "DriverData": "C:\\Windows\\System32\\Drivers\\DriverData",
+        "EDITOR": "C:\\WINDOWS\\notepad.exe",
+        "EFC_9284_1592913036": "1",
+        "EFC_9284_2946480783": "1",
+        "EFC_9284_4126798990": "1",
+        "ELECTRON_RUN_AS_NODE": "1",
+        "EnableLog": "INFO",
+        "GH_PAGER": "cat",
+        "GIT_PAGER": "cat",
+        "HOME": "C:\\Users\\prathish",
+        "HOMEDRIVE": "C:",
+        "HOMEPATH": "\\Users\\prathish",
+        "INIT_CWD": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator",
+        "IntelliJ IDEA": "D:\\IDE\\JetBrain\\IntelliJ IDEA 2026.3.0.1\\bin",
+        "JAVA_HOME": "C:\\Program Files\\Java\\jdk-26.0.1",
+        "LANG": "C.UTF-8",
+        "LC_ALL": "C.UTF-8",
+        "LC_CTYPE": "C.UTF-8",
+        "LOCALAPPDATA": "C:\\Users\\prathish\\AppData\\Local",
+        "LOGONSERVER": "\\\\DESKTOP-31N3DFL",
+        "NODE": "D:\\IDE\\NodeJs\\node.exe",
+        "NODE_EXE": "D:\\IDE\\NodeJs\\\\node.exe",
+        "NO_COLOR": "1",
+        "NPM_CLI_JS": "C:\\Users\\prathish\\AppData\\Roaming\\npm\\node_modules\\npm\\bin\\npm-cli.js",
+        "npm_command": "run",
+        "npm_config_cache": "C:\\Users\\prathish\\AppData\\Local\\npm-cache",
+        "npm_config_globalconfig": "C:\\Users\\prathish\\AppData\\Roaming\\npm\\etc\\npmrc",
+        "npm_config_global_ignore_file": "C:\\Users\\prathish\\AppData\\Roaming\\npm\\etc\\npmignore",
+        "npm_config_global_prefix": "C:\\Users\\prathish\\AppData\\Roaming\\npm",
+        "npm_config_init_module": "C:\\Users\\prathish\\.npm-init.js",
+        "npm_config_local_prefix": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator",
+        "npm_config_node_gyp": "C:\\Users\\prathish\\AppData\\Roaming\\npm\\node_modules\\npm\\node_modules\\node-gyp\\bin\\node-gyp.js",
+        "npm_config_noproxy": "",
+        "npm_config_npm_version": "12.2.1",
+        "npm_config_prefix": "C:\\Users\\prathish\\AppData\\Roaming\\npm",
+        "npm_config_userconfig": "C:\\Users\\prathish\\.npmrc",
+        "npm_config_user_agent": "npm/12.2.1 node/v24.18.0 win32 x64 workspaces/false",
+        "npm_execpath": "C:\\Users\\prathish\\AppData\\Roaming\\npm\\node_modules\\npm\\bin\\npm-cli.js",
+        "npm_lifecycle_event": "test:e2e",
+        "npm_lifecycle_script": "playwright test",
+        "npm_node_execpath": "D:\\IDE\\NodeJs\\node.exe",
+        "npm_package_json": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\package.json",
+        "npm_package_name": "react-example",
+        "npm_package_version": "0.0.0",
+        "NPM_PREFIX_JS": "D:\\IDE\\NodeJs\\\\node_modules\\npm\\bin\\npm-prefix.js",
+        "NPM_PREFIX_NPM_CLI_JS": "C:\\Users\\prathish\\AppData\\Roaming\\npm\\node_modules\\npm\\bin\\npm-cli.js",
+        "NUMBER_OF_PROCESSORS": "16",
+        "OneDrive": "C:\\Users\\prathish\\OneDrive",
+        "OneDriveConsumer": "C:\\Users\\prathish\\OneDrive",
+        "OS": "Windows_NT",
+        "PAGER": "cat",
+        "PATH": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\node_modules\\.bin;D:\\Project\\node_modules\\.bin;D:\\node_modules\\.bin;C:\\Users\\prathish\\AppData\\Roaming\\npm\\node_modules\\npm\\node_modules\\@npmcli\\run-script\\lib\\node-gyp-bin;C:\\Users\\prathish\\.codex\\tmp\\arg0-windows\\codex-arg0uUjwA3;C:\\Program Files\\Common Files\\Oracle\\Java\\javapath;C:\\Program Files\\Java\\jdk-26.0.1\\bin;C:\\WINDOWS\\system32;C:\\WINDOWS;C:\\WINDOWS\\System32\\Wbem;C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\;C:\\WINDOWS\\System32\\OpenSSH\\;C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\NvDLISR;C:\\Program Files (x86)\\NVIDIA Corporation\\PhysX\\Common;C:\\Program Files\\dotnet\\;D:\\IDE\\NodeJs\\;C:\\ProgramData\\chocolatey\\bin;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Git\\cmd;C:\\Program Files\\GitHub CLI\\;C:\\PHP;C:\\Users\\prathish\\AppData\\Local\\Programs\\Python\\Python312\\Scripts\\;C:\\Users\\prathish\\AppData\\Local\\Programs\\Python\\Python312\\;C:\\Users\\prathish\\AppData\\Local\\Programs\\Python\\Launcher\\;C:\\Program Files\\MySQL\\MySQL Shell 8.0\\bin\\;D:\\IDE\\JetBrain\\IntelliJ IDEA 2026.3.0.1\\bin;D:\\IDE\\Microsoft VS Code\\bin;C:\\Users\\prathish\\AppData\\Local\\Python\\bin;C:\\Users\\prathish\\AppData\\Local\\Python\\pythoncore-3.14-64;;C:\\Users\\prathish\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin;c:\\Users\\prathish\\.vscode\\extensions\\openai.chatgpt-26.51209.32027-win32-x64\\bin\\windows-x86_64",
+        "PATHEXT": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JSE;.WSF;.WSH;.MSC;.CPL ",
+        "PROCESSOR_ARCHITECTURE": "AMD64",
+        "PROCESSOR_IDENTIFIER": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+        "PROCESSOR_LEVEL": "6",
+        "PROCESSOR_REVISION": "9a03",
+        "ProgramData": "C:\\ProgramData",
+        "ProgramFiles": "C:\\Program Files",
+        "ProgramFiles(x86)": "C:\\Program Files (x86)",
+        "ProgramW6432": "C:\\Program Files",
+        "PROMPT": "$P$G",
+        "PSModulePath": "C:\\Users\\prathish\\OneDrive\\Documents\\WindowsPowerShell\\Modules;C:\\Program Files\\WindowsPowerShell\\Modules;C:\\WINDOWS\\system32\\WindowsPowerShell\\v1.0\\Modules",
+        "PUBLIC": "C:\\Users\\Public",
+        "RlsSvcPort": "22112",
+        "RUST_LOG": "warn",
+        "SESSIONNAME": "Console",
+        "SystemDrive": "C:",
+        "SystemRoot": "C:\\WINDOWS",
+        "TEMP": "C:\\Users\\prathish\\AppData\\Local\\Temp",
+        "TERM": "dumb",
+        "TMP": "C:\\Users\\prathish\\AppData\\Local\\Temp",
+        "USERDOMAIN": "DESKTOP-31N3DFL",
+        "USERDOMAIN_ROAMINGPROFILE": "DESKTOP-31N3DFL",
+        "USERNAME": "prathish",
+        "USERPROFILE": "C:\\Users\\prathish",
+        "VSCODE_CODE_CACHE_PATH": "C:\\Users\\prathish\\AppData\\Roaming\\Code\\CachedData\\c1c08d4bc39acf595a956a93846b9cd257d466af",
+        "VSCODE_CRASH_REPORTER_PROCESS_TYPE": "extensionHost",
+        "VSCODE_CWD": "C:\\WINDOWS\\System32",
+        "VSCODE_ESM_ENTRYPOINT": "vs/workbench/api/node/extensionHostProcess",
+        "VSCODE_HANDLES_UNCAUGHT_ERRORS": "true",
+        "VSCODE_IPC_HOOK": "\\\\.\\pipe\\3ab1889c-1.150.0-main-sock",
+        "VSCODE_L10N_BUNDLE_LOCATION": "",
+        "VSCODE_NLS_CONFIG": "{\"userLocale\":\"en-us\",\"osLocale\":\"en-us\",\"resolvedLanguage\":\"en\",\"defaultMessagesFile\":\"D:\\\\IDE\\\\Microsoft VS Code\\\\c1c08d4bc3\\\\resources\\\\app\\\\out\\\\nls.messages.json\",\"locale\":\"en-us\",\"availableLanguages\":{},\"regionalLocale\":\"en-in\"}",
+        "VSCODE_NODE_COMPILE_CACHE_KIND": "extension-host",
+        "VSCODE_NODE_COMPILE_CACHE_ROOT": "D:\\IDE\\Microsoft VS Code\\c1c08d4bc3\\resources\\app\\node-compile-cache",
+        "VSCODE_PID": "24996",
+        "windir": "C:\\WINDOWS",
+        "NODE_ENV": "production",
+        "PORT": "3000",
+        "PYTHON_ORCHESTRATOR_URL": "http://127.0.0.1:8000"
+      },
+      "timeout": 120000
+    }
+  },
+  "suites": [
+    {
+      "title": "dashboard.spec.ts",
+      "file": "dashboard.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "real dashboard navigation, inference, decisions, benchmark, and error state",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 16959,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T17:41:11.519Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "90cda532ab82d274b30b-c181263ddd2487596167",
+          "file": "dashboard.spec.ts",
+          "line": 8,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-12T17:41:08.228Z",
+    "duration": 22265.984,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

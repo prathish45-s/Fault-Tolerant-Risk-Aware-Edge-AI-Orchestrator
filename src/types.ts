@@ -20,6 +20,8 @@ export interface EdgeNodeTelemetry {
   batteryPercent: number;
   isBatterySimulated: boolean;
   networkLatencyMs: number;
+  networkMeasurementSource?: string;
+  telemetrySource?: string;
   queueLength: number;
   activeTasks: number;
   isAvailable: boolean;
@@ -87,7 +89,7 @@ export interface OrchestratorDecision {
 
 export interface ClusterState {
   nodes: EdgeNodeTelemetry[];
-  cloudWorker: EdgeNodeTelemetry;
+  cloudWorker: EdgeNodeTelemetry | null;
   tasks: InferenceTask[];
   decisions: OrchestratorDecision[];
   models: ModelProfile[];
@@ -111,13 +113,13 @@ export interface BenchmarkMetrics {
   failureRatePct: number;
   slaViolations: number;
   slaViolationRatePct: number;
-  avgLatencyMs: number;
-  avgCpuPct: number;
-  avgRamPct: number;
-  throughputTasksPerSec: number;
-  avgRecoveryTimeMs: number;
-  unnecessaryMigrations: number;
+  avgLatencyMs: number | null;
+  avgCpuPct: number | null;
+  avgRamPct: number | null;
+  throughputTasksPerSec: number | null;
+  avgRecoveryTimeMs: number | null;
+  unnecessaryMigrations: number | null;
   successfulRecoveries: number;
-  avgEnergyJoules: number;
+  avgEnergyJoules: number | null;
   migrationsOrRecoveries: number;
 }

@@ -1,0 +1,316 @@
+{
+  "created_at_utc": "2026-12-12T17:03:18.880684+00:00",
+  "status": "PASS",
+  "seed_count": 5,
+  "paired_blocks": [
+    {
+      "paired_block_id": "S1-seed-2031",
+      "seed": 2031,
+      "scenario_id": "S1",
+      "algorithm_order": [
+        "LEAST_LOADED",
+        "PROPOSED_RISK_AWARE",
+        "FIXED_THRESHOLD",
+        "ROUND_ROBIN"
+      ],
+      "run_ids": [
+        "S1-seed-2031-LEAST_LOADED-73e1ccbb",
+        "S1-seed-2031-PROPOSED_RISK_AWARE-d757bfe2",
+        "S1-seed-2031-FIXED_THRESHOLD-718c5215",
+        "S1-seed-2031-ROUND_ROBIN-035ba6b2"
+      ],
+      "all_initial_states_reset": true,
+      "all_actual_inferences_accepted": true
+    },
+    {
+      "paired_block_id": "S1-seed-2032",
+      "seed": 2032,
+      "scenario_id": "S1",
+      "algorithm_order": [
+        "ROUND_ROBIN",
+        "FIXED_THRESHOLD",
+        "LEAST_LOADED",
+        "PROPOSED_RISK_AWARE"
+      ],
+      "run_ids": [
+        "S1-seed-2032-ROUND_ROBIN-f71a3304",
+        "S1-seed-2032-FIXED_THRESHOLD-ffcadc35",
+        "S1-seed-2032-LEAST_LOADED-ee122c1f",
+        "S1-seed-2032-PROPOSED_RISK_AWARE-0c3bff15"
+      ],
+      "all_initial_states_reset": true,
+      "all_actual_inferences_accepted": true
+    },
+    {
+      "paired_block_id": "S1-seed-2033",
+      "seed": 2033,
+      "scenario_id": "S1",
+      "algorithm_order": [
+        "PROPOSED_RISK_AWARE",
+        "ROUND_ROBIN",
+        "FIXED_THRESHOLD",
+        "LEAST_LOADED"
+      ],
+      "run_ids": [
+        "S1-seed-2033-PROPOSED_RISK_AWARE-7fba391a",
+        "S1-seed-2033-ROUND_ROBIN-1d4b45d9",
+        "S1-seed-2033-FIXED_THRESHOLD-39efb918",
+        "S1-seed-2033-LEAST_LOADED-39426467"
+      ],
+      "all_initial_states_reset": true,
+      "all_actual_inferences_accepted": true
+    },
+    {
+      "paired_block_id": "S1-seed-2034",
+      "seed": 2034,
+      "scenario_id": "S1",
+      "algorithm_order": [
+        "ROUND_ROBIN",
+        "LEAST_LOADED",
+        "FIXED_THRESHOLD",
+        "PROPOSED_RISK_AWARE"
+      ],
+      "run_ids": [
+        "S1-seed-2034-ROUND_ROBIN-e88aba0c",
+        "S1-seed-2034-LEAST_LOADED-7149e5f1",
+        "S1-seed-2034-FIXED_THRESHOLD-3146a5e9",
+        "S1-seed-2034-PROPOSED_RISK_AWARE-bfd1fd18"
+      ],
+      "all_initial_states_reset": true,
+      "all_actual_inferences_accepted": true
+    },
+    {
+      "paired_block_id": "S1-seed-2035",
+      "seed": 2035,
+      "scenario_id": "S1",
+      "algorithm_order": [
+        "FIXED_THRESHOLD",
+        "ROUND_ROBIN",
+        "PROPOSED_RISK_AWARE",
+        "LEAST_LOADED"
+      ],
+      "run_ids": [
+        "S1-seed-2035-FIXED_THRESHOLD-8eadb4d4",
+        "S1-seed-2035-ROUND_ROBIN-c6e628a1",
+        "S1-seed-2035-PROPOSED_RISK_AWARE-06524746",
+        "S1-seed-2035-LEAST_LOADED-4db0ce98"
+      ],
+      "all_initial_states_reset": true,
+      "all_actual_inferences_accepted": true
+    }
+  ],
+  "run_count": 20,
+  "task_count": 20,
+  "recovery_event_count": 0,
+  "null_metric_cells": {
+    "run_metrics_long.csv": {
+      "mean_recovery_time_ms": 20,
+      "recovery_success_rate_pct": 20
+    },
+    "task_events.csv": {},
+    "recovery_events.csv": {}
+  },
+  "metrics_by_algorithm": {
+    "FIXED_THRESHOLD": {
+      "mean_e2e_latency_ms": {
+        "n": 5,
+        "mean": 4346.058940887451,
+        "median": 4489.120244979858,
+        "p95": 5292.504024505615
+      },
+      "median_e2e_latency_ms": {
+        "n": 5,
+        "mean": 4346.058940887451,
+        "median": 4489.120244979858,
+        "p95": 5292.504024505615
+      },
+      "p95_e2e_latency_ms": {
+        "n": 5,
+        "mean": 4346.058940887451,
+        "median": 4489.120244979858,
+        "p95": 5292.504024505615
+      },
+      "completion_rate_pct": {
+        "n": 5,
+        "mean": 100.0,
+        "median": 100.0,
+        "p95": 100.0
+      },
+      "sla_success_rate_pct": {
+        "n": 5,
+        "mean": 100.0,
+        "median": 100.0,
+        "p95": 100.0
+      },
+      "throughput_tasks_per_s": {
+        "n": 5,
+        "mean": 0.08404021562932873,
+        "median": 0.08379263989583947,
+        "p95": 0.09315934236397046
+      },
+      "mean_recovery_time_ms": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "p95": null
+      },
+      "recovery_success_rate_pct": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "p95": null
+      }
+    },
+    "LEAST_LOADED": {
+      "mean_e2e_latency_ms": {
+        "n": 5,
+        "mean": 4234.899377822876,
+        "median": 3464.569091796875,
+        "p95": 6585.678815841675
+      },
+      "median_e2e_latency_ms": {
+        "n": 5,
+        "mean": 4234.899377822876,
+        "median": 3464.569091796875,
+        "p95": 6585.678815841675
+      },
+      "p95_e2e_latency_ms": {
+        "n": 5,
+        "mean": 4234.899377822876,
+        "median": 3464.569091796875,
+        "p95": 6585.678815841675
+      },
+      "completion_rate_pct": {
+        "n": 5,
+        "mean": 100.0,
+        "median": 100.0,
+        "p95": 100.0
+      },
+      "sla_success_rate_pct": {
+        "n": 5,
+        "mean": 100.0,
+        "median": 100.0,
+        "p95": 100.0
+      },
+      "throughput_tasks_per_s": {
+        "n": 5,
+        "mean": 0.08671808069075079,
+        "median": 0.09112669316814069,
+        "p95": 0.09298077489387326
+      },
+      "mean_recovery_time_ms": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "p95": null
+      },
+      "recovery_success_rate_pct": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "p95": null
+      }
+    },
+    "PROPOSED_RISK_AWARE": {
+      "mean_e2e_latency_ms": {
+        "n": 5,
+        "mean": 4109.640550613403,
+        "median": 4073.352813720703,
+        "p95": 4966.303443908691
+      },
+      "median_e2e_latency_ms": {
+        "n": 5,
+        "mean": 4109.640550613403,
+        "median": 4073.352813720703,
+        "p95": 4966.303443908691
+      },
+      "p95_e2e_latency_ms": {
+        "n": 5,
+        "mean": 4109.640550613403,
+        "median": 4073.352813720703,
+        "p95": 4966.303443908691
+      },
+      "completion_rate_pct": {
+        "n": 5,
+        "mean": 100.0,
+        "median": 100.0,
+        "p95": 100.0
+      },
+      "sla_success_rate_pct": {
+        "n": 5,
+        "mean": 100.0,
+        "median": 100.0,
+        "p95": 100.0
+      },
+      "throughput_tasks_per_s": {
+        "n": 5,
+        "mean": 0.08610443852184442,
+        "median": 0.0849073363360398,
+        "p95": 0.0924789324480322
+      },
+      "mean_recovery_time_ms": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "p95": null
+      },
+      "recovery_success_rate_pct": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "p95": null
+      }
+    },
+    "ROUND_ROBIN": {
+      "mean_e2e_latency_ms": {
+        "n": 5,
+        "mean": 4161.122560501099,
+        "median": 4494.626760482788,
+        "p95": 4922.47428894043
+      },
+      "median_e2e_latency_ms": {
+        "n": 5,
+        "mean": 4161.122560501099,
+        "median": 4494.626760482788,
+        "p95": 4922.47428894043
+      },
+      "p95_e2e_latency_ms": {
+        "n": 5,
+        "mean": 4161.122560501099,
+        "median": 4494.626760482788,
+        "p95": 4922.47428894043
+      },
+      "completion_rate_pct": {
+        "n": 5,
+        "mean": 100.0,
+        "median": 100.0,
+        "p95": 100.0
+      },
+      "sla_success_rate_pct": {
+        "n": 5,
+        "mean": 100.0,
+        "median": 100.0,
+        "p95": 100.0
+      },
+      "throughput_tasks_per_s": {
+        "n": 5,
+        "mean": 0.08691797485643674,
+        "median": 0.08469008185392342,
+        "p95": 0.09362809013472922
+      },
+      "mean_recovery_time_ms": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "p95": null
+      },
+      "recovery_success_rate_pct": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "p95": null
+      }
+    }
+  },
+  "interpretation": "Five matched normal-operation blocks; descriptive comparison only, no inferential significance test."
+}

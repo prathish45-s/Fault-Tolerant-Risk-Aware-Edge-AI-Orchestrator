@@ -1,26 +1,92 @@
 {
-  "dataset": "ImageNet-1K (ILSVRC2012 Validation Set)",
+  "dataset": "Oxford-IIIT Pet; official trainval split stratified into train/validation and official test split held out",
   "models": [
     {
       "id": "mobilenet_v3_small",
       "name": "MobileNetV3-Small",
-      "version": "v1.0",
-      "framework": "PyTorch / ONNX",
-      "model_size_mb": 9.8,
+      "version": "oxford-iiit-pet-37-seed-42",
+      "framework": "PyTorch",
+      "model_size_mb": 6.059,
       "min_ram_mb": 180,
-      "top1_accuracy_pct": 67.4,
-      "top5_accuracy_pct": 87.2,
+      "top1_accuracy_pct": 86.82065217391305,
+      "top5_accuracy_pct": 98.99155083128917,
       "gflops": 0.06,
       "parameters_million": 2.5,
       "expected_latency_ms": {
-        "low": 75.0,
-        "medium": 38.0,
-        "high": 12.0,
-        "cloud": 18.0
+        "low": 24.266105000606334,
+        "medium": 24.266105000606334,
+        "high": 15.958424997916154,
+        "cloud": 24.266105000606334
       },
       "energy_cost_joules": 0.85,
-      "hardware_compatibility": ["cpu", "gpu", "tpu"],
-      "classification_categories": ["objects", "animals", "vehicles", "electronics"]
+      "hardware_compatibility": [
+        "cpu",
+        "gpu"
+      ],
+      "classification_categories": [
+        "Abyssinian",
+        "American Bulldog",
+        "American Pit Bull Terrier",
+        "Basset Hound",
+        "Beagle",
+        "Bengal",
+        "Birman",
+        "Bombay",
+        "Boxer",
+        "British Shorthair",
+        "Chihuahua",
+        "Egyptian Mau",
+        "English Cocker Spaniel",
+        "English Setter",
+        "German Shorthaired",
+        "Great Pyrenees",
+        "Havanese",
+        "Japanese Chin",
+        "Keeshond",
+        "Leonberger",
+        "Maine Coon",
+        "Miniature Pinscher",
+        "Newfoundland",
+        "Persian",
+        "Pomeranian",
+        "Pug",
+        "Ragdoll",
+        "Russian Blue",
+        "Saint Bernard",
+        "Samoyed",
+        "Scottish Terrier",
+        "Shiba Inu",
+        "Siamese",
+        "Sphynx",
+        "Staffordshire Bull Terrier",
+        "Wheaten Terrier",
+        "Yorkshire Terrier"
+      ],
+      "validation_accuracy_pct": 86.82065217391305,
+      "validation_top5_accuracy_pct": 99.04891304347827,
+      "test_accuracy_pct": 84.00109021531753,
+      "test_top5_accuracy_pct": 98.99155083128917,
+      "dataset_name": "Oxford-IIIT Pet Dataset",
+      "mean_inference_latency_ms": 10.346694999989268,
+      "p95_inference_latency_ms": 15.958424997916154,
+      "latency_profile_device": "cuda",
+      "inference_latency_by_device": {
+        "cpu": {
+          "mean_ms": 16.178812999660295,
+          "p95_ms": 24.266105000606334,
+          "sample_count": 200
+        },
+        "cuda": {
+          "mean_ms": 10.346694999989268,
+          "p95_ms": 15.958424997916154,
+          "sample_count": 200
+        }
+      },
+      "checkpoint_location": "experiments/results/dataset_evaluation/checkpoints/mobilenet_v3_small_oxford_iiit_pet_37.pth",
+      "checkpoint_sha256": "f81218afb56699e28d3bbe08237e33f317ec767088500d71c55657f69c6eb8de",
+      "validation_split": "stratified subset of official trainval",
+      "test_split": "official test",
+      "latency_profile_statistic": "validation-set P95 forward latency"
     },
     {
       "id": "squeezenet_v1_1",
@@ -40,8 +106,13 @@
         "cloud": 15.0
       },
       "energy_cost_joules": 0.65,
-      "hardware_compatibility": ["cpu", "gpu"],
-      "classification_categories": ["general_edge"]
+      "hardware_compatibility": [
+        "cpu",
+        "gpu"
+      ],
+      "classification_categories": [
+        "general_edge"
+      ]
     },
     {
       "id": "mobilenet_v3_large",
@@ -61,29 +132,101 @@
         "cloud": 24.0
       },
       "energy_cost_joules": 1.95,
-      "hardware_compatibility": ["cpu", "gpu", "tpu"],
-      "classification_categories": ["high_precision_edge"]
+      "hardware_compatibility": [
+        "cpu",
+        "gpu",
+        "tpu"
+      ],
+      "classification_categories": [
+        "high_precision_edge"
+      ]
     },
     {
       "id": "resnet18",
       "name": "ResNet-18",
-      "version": "v1.5",
-      "framework": "PyTorch / ONNX",
-      "model_size_mb": 44.6,
+      "version": "oxford-iiit-pet-37-seed-42",
+      "framework": "PyTorch",
+      "model_size_mb": 42.783,
       "min_ram_mb": 512,
-      "top1_accuracy_pct": 69.8,
-      "top5_accuracy_pct": 89.1,
+      "top1_accuracy_pct": 91.44021739130434,
+      "top5_accuracy_pct": 99.4548923412374,
       "gflops": 1.82,
       "parameters_million": 11.7,
       "expected_latency_ms": {
-        "low": 320.0,
-        "medium": 95.0,
-        "high": 28.0,
-        "cloud": 30.0
+        "low": 73.61517999961507,
+        "medium": 73.61517999961507,
+        "high": 17.265715000576165,
+        "cloud": 73.61517999961507
       },
-      "energy_cost_joules": 3.40,
-      "hardware_compatibility": ["cpu", "gpu"],
-      "classification_categories": ["robust_vision"]
+      "energy_cost_joules": 3.4,
+      "hardware_compatibility": [
+        "cpu",
+        "gpu"
+      ],
+      "classification_categories": [
+        "Abyssinian",
+        "American Bulldog",
+        "American Pit Bull Terrier",
+        "Basset Hound",
+        "Beagle",
+        "Bengal",
+        "Birman",
+        "Bombay",
+        "Boxer",
+        "British Shorthair",
+        "Chihuahua",
+        "Egyptian Mau",
+        "English Cocker Spaniel",
+        "English Setter",
+        "German Shorthaired",
+        "Great Pyrenees",
+        "Havanese",
+        "Japanese Chin",
+        "Keeshond",
+        "Leonberger",
+        "Maine Coon",
+        "Miniature Pinscher",
+        "Newfoundland",
+        "Persian",
+        "Pomeranian",
+        "Pug",
+        "Ragdoll",
+        "Russian Blue",
+        "Saint Bernard",
+        "Samoyed",
+        "Scottish Terrier",
+        "Shiba Inu",
+        "Siamese",
+        "Sphynx",
+        "Staffordshire Bull Terrier",
+        "Wheaten Terrier",
+        "Yorkshire Terrier"
+      ],
+      "validation_accuracy_pct": 91.44021739130434,
+      "validation_top5_accuracy_pct": 99.59239130434783,
+      "test_accuracy_pct": 89.07059144180975,
+      "test_top5_accuracy_pct": 99.4548923412374,
+      "dataset_name": "Oxford-IIIT Pet Dataset",
+      "mean_inference_latency_ms": 9.584166500098945,
+      "p95_inference_latency_ms": 17.265715000576165,
+      "latency_profile_device": "cuda",
+      "inference_latency_by_device": {
+        "cpu": {
+          "mean_ms": 39.87422100011827,
+          "p95_ms": 73.61517999961507,
+          "sample_count": 200
+        },
+        "cuda": {
+          "mean_ms": 9.584166500098945,
+          "p95_ms": 17.265715000576165,
+          "sample_count": 200
+        }
+      },
+      "checkpoint_location": "experiments/results/dataset_evaluation/checkpoints/resnet18_oxford_iiit_pet_37.pth",
+      "checkpoint_sha256": "5001d7ca77351d747ae5742b3040bfcf279dab0516d28dfd2e783833e5e40093",
+      "validation_split": "stratified subset of official trainval",
+      "test_split": "official test",
+      "latency_profile_statistic": "validation-set P95 forward latency"
     },
     {
       "id": "efficientnet_b0",
@@ -103,8 +246,13 @@
         "cloud": 22.0
       },
       "energy_cost_joules": 2.65,
-      "hardware_compatibility": ["cpu", "gpu"],
-      "classification_categories": ["maximum_accuracy"]
+      "hardware_compatibility": [
+        "cpu",
+        "gpu"
+      ],
+      "classification_categories": [
+        "maximum_accuracy"
+      ]
     }
   ]
 }

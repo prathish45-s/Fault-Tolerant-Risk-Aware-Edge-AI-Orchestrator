@@ -6,3 +6,27 @@ coverage/
 *.log
 .env*
 !.env.example
+.venv
+
+# Downloaded benchmark images and generated local model weights
+edge-ai-orchestrator/datasets/oxford-iiit-pet/
+edge-ai-orchestrator/experiments/results/dataset_evaluation/checkpoints/
+edge-ai-orchestrator/orchestrator_state_runtime.db
+edge-ai-orchestrator/orchestrator_state_runtime.db-shm
+edge-ai-orchestrator/orchestrator_state_runtime.db-wal
+edge-ai-orchestrator/orchestrator_state_runtime.db-journal
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Playwright
+playwright-report/
+test-results/
+blob-report/
+
+# Local browser snapshots, if generated and not project fixtures
+.playwright-mcp/

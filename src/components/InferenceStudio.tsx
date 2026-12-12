@@ -25,6 +25,8 @@ interface InferenceStudioProps {
     minAccuracyPct: number;
     modelId: string;
     sampleImageName: string;
+    imageBase64: string;
+    algorithm: string;
   }) => Promise<{ task: InferenceTask; decision: OrchestratorDecision }>;
   onClaimCompletion: (claimData: {
     taskId: string;
@@ -90,6 +92,8 @@ export const InferenceStudio: React.FC<InferenceStudioProps> = ({
   const [deadlineMs, setDeadlineMs] = useState<number>(85);
   const [minAccuracyPct, setMinAccuracyPct] = useState<number>(67);
   const [selectedModelId, setSelectedModelId] = useState<string>('mobilenet_v3_small');
+  const [selectedAlgorithm, setSelectedAlgorithm] = useState<string>('PROPOSED_RISK_AWARE');
+  const [imageFile, setImageFile] = useState<File | null>(null);
   
   const [isDispatching, setIsDispatching] = useState<boolean>(false);
   const [lastExecution, setLastExecution] = useState<{
@@ -106,46 +110,28 @@ export const InferenceStudio: React.FC<InferenceStudioProps> = ({
   };
 
   const handleDispatch = async () => {
+    if (!imageFile) {
+      setLastExecution(null);
+      window.alert('Choose an image file before submitting an inference task.');
+      return;
+    }
     setIsDispatching(true);
     try {
       const preset = SAMPLE_PRESETS.find((p) => p.id === selectedPreset);
+      const imageBase64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read the selected image.'));
+        reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+        reader.readAsDataURL(imageFile);
+      });
       const res = await onSubmitTask({
         deadlineMs,
         minAccuracyPct,
         modelId: selectedModelId,
-        sampleImageName: preset?.title || 'Custom Task'
+        sampleImageName: imageFile.name || preset?.title || 'Uploaded image',
+        imageBase64,
+        algorithm: selectedAlgorithm
       });
-
-      // Simulate asynchronous execution by the assigned edge node
-      const targetNode = nodes.find((n) => n.nodeId === res.decision.targetNodeId);
-      const targetTier = targetNode?.tier || 'medium';
-      const model = models.find((m) => m.id === res.decision.selectedModelId) || models[0];
-
-      // Measure realistic inference time based on architecture
-      const expLat = model?.expectedLatencyMs[targetTier] || 45.0;
-      const netLat = targetNode?.networkLatencyMs || 25.0;
-      const totalExecTime = Number((expLat + (Math.random() * 8.0 - 4.0)).toFixed(1));
-      const measuredAcc = Number((model?.top1AccuracyPct + (Math.random() * 2.0 - 1.0)).toFixed(1));
-      const confidence = Number(Math.min(0.99, (measuredAcc / 100.0) + 0.05).toFixed(2));
-      const energy = Number((model.energyCostJoules * (totalExecTime / 100.0)).toFixed(3));
-
-      // Auto-claim execution completion after small visual delay
-      setTimeout(async () => {
-        try {
-          const claim = await onClaimCompletion({
-            taskId: res.task.taskId,
-            nodeId: res.decision.targetNodeId || 'edge-node-1',
-            executionTimeMs: totalExecTime,
-            accuracyPct: measuredAcc,
-            predictedLabel: preset?.predictedLabel || 'autonomous_vehicle',
-            confidence,
-            energyJoules: energy
-          });
-          setLastExecution((prev) => (prev ? { ...prev, claimResult: claim } : null));
-        } catch (e) {
-          console.error('Claim error:', e);
-        }
-      }, 700);
 
       setLastExecution({
         task: res.task,
@@ -275,6 +261,31 @@ export const InferenceStudio: React.FC<InferenceStudioProps> = ({
                 <span>68% (Target)</span>
                 <span>85% (High Precision)</span>
               </div>
+            </div>
+
+            {/* Model Selector */}
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1.5" htmlFor="inference-image">
+                Input image (required for real inference)
+              </label>
+              <input
+                id="inference-image"
+                type="file"
+                accept="image/*"
+                onChange={(event) => setImageFile(event.target.files?.[0] ?? null)}
+                className="w-full text-xs text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-800 file:px-3 file:py-2 file:text-slate-100"
+              />
+              {imageFile && <p className="mt-1 text-[11px] text-slate-400">Selected: {imageFile.name}</p>}
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1.5" htmlFor="scheduling-algorithm">Scheduling algorithm</label>
+              <select id="scheduling-algorithm" value={selectedAlgorithm} onChange={(event) => setSelectedAlgorithm(event.target.value)} className="w-full bg-slate-950 border border-slate-700 text-white rounded-xl px-3.5 py-2 text-xs">
+                <option value="ROUND_ROBIN">Round Robin</option>
+                <option value="LEAST_LOADED">Least Loaded</option>
+                <option value="FIXED_THRESHOLD">Fixed Threshold</option>
+                <option value="PROPOSED_RISK_AWARE">Proposed Risk Aware</option>
+              </select>
             </div>
 
             {/* Model Selector */}

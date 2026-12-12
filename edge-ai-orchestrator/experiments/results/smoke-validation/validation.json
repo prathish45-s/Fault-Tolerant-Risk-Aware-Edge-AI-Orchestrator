@@ -1,0 +1,9 @@
+{
+  "seed": 42,
+  "scenario_count": 5,
+  "algorithm_count": 4,
+  "tasks_per_run": 1,
+  "runs": 20,
+  "actual_inference_attempts": 20,
+  "created_at": 1797063432.9821503
+}

@@ -1,4 +1,7 @@
-version: "3.8"
+x-runtime-source-mounts:
+  orchestrator: &orchestrator-source ./orchestrator:/app/orchestrator:ro
+  edge_agents: &edge-agents-source ./edge_agents:/app/edge_agents:ro
+  models: &models-source ./models:/app/models:ro
 
 services:
   orchestrator:
@@ -6,74 +9,151 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: edge-ai-orchestrator
-    command: ["python", "-c", "from orchestrator.api.app import orchestrator_service; print('Central Orchestrator Running on :8000')"]
+    command: ["uvicorn", "orchestrator.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
     ports:
       - "8000:8000"
+    volumes:
+      - *orchestrator-source
+      - *edge-agents-source
+      - *models-source
+      - ./config/models_registry.json:/app/config/models_registry.json:ro
+      - ./experiments/results/dataset_evaluation/checkpoints:/app/experiments/results/dataset_evaluation/checkpoints:ro
+      - ./experiments/validated_smoke_matrix.py:/app/experiments/validated_smoke_matrix.py:ro
+      - ./experiments/test_images:/app/experiments/test_images:ro
+      - ./experiments/results/final_validation:/app/experiments/results/final_validation
+      - ./experiments/results/research_validation:/app/experiments/results/research_validation
+      - ./orchestrator_state_runtime.db:/app/orchestrator_state.db
     environment:
       - ORCHESTRATOR_PORT=8000
       - LOG_LEVEL=INFO
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health').read()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
     networks:
       - edge-ai-mesh
+    restart: unless-stopped
 
   edge-node-1:
     build:
       context: .
       dockerfile: Dockerfile
     container_name: edge-node-1-low
-    command: ["python", "-c", "from edge_agents.agent.node_agent import EdgeNodeAgent; a = EdgeNodeAgent('edge-node-1', 'RPi4-Low', 'low', ram_total_mb=2048, battery_powered=True); print('Edge Node 1 Active')"]
-    deploy:
-      resources:
-        limits:
-          cpus: "1.0"
-          memory: 2048M
+    command: ["python", "-m", "edge_agents.agent.node_agent"]
+    volumes:
+      - *orchestrator-source
+      - *edge-agents-source
+      - *models-source
+      - ./config/models_registry.json:/app/config/models_registry.json:ro
+      - ./experiments/results/dataset_evaluation/checkpoints:/app/experiments/results/dataset_evaluation/checkpoints:ro
+    cpus: "1.0"
+    mem_limit: "2g"
+    cap_add:
+      - NET_ADMIN
     environment:
       - NODE_ID=edge-node-1
       - NODE_TIER=low
+      - NODE_NAME=Raspberry Pi 4 Class
+      - RAM_TOTAL_MB=2048
+      - ORCHESTRATOR_URL=http://orchestrator:8000
       - BATTERY_POWERED=true
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import os,urllib.request; urllib.request.urlopen(os.environ['ORCHESTRATOR_URL']+'/health', timeout=2).read()\""]
+      interval: 10s
+      timeout: 3s
+      retries: 12
     depends_on:
-      - orchestrator
+      orchestrator:
+        condition: service_healthy
     networks:
       - edge-ai-mesh
+    restart: unless-stopped
 
   edge-node-2:
     build:
       context: .
       dockerfile: Dockerfile
     container_name: edge-node-2-medium
-    command: ["python", "-c", "from edge_agents.agent.node_agent import EdgeNodeAgent; a = EdgeNodeAgent('edge-node-2', 'JetsonNano-Med', 'medium', ram_total_mb=4096); print('Edge Node 2 Active')"]
-    deploy:
-      resources:
-        limits:
-          cpus: "2.0"
-          memory: 4096M
+    command: ["python", "-m", "edge_agents.agent.node_agent"]
+    volumes:
+      - *orchestrator-source
+      - *edge-agents-source
+      - *models-source
+      - ./config/models_registry.json:/app/config/models_registry.json:ro
+      - ./experiments/results/dataset_evaluation/checkpoints:/app/experiments/results/dataset_evaluation/checkpoints:ro
+    cpus: "2.0"
+    mem_limit: "4g"
     environment:
       - NODE_ID=edge-node-2
       - NODE_TIER=medium
+      - NODE_NAME=Jetson Nano Class
+      - RAM_TOTAL_MB=4096
+      - ORCHESTRATOR_URL=http://orchestrator:8000
       - HAS_GPU=true
     depends_on:
-      - orchestrator
+      orchestrator:
+        condition: service_healthy
     networks:
       - edge-ai-mesh
+    restart: unless-stopped
 
   edge-node-3:
     build:
       context: .
       dockerfile: Dockerfile
     container_name: edge-node-3-high
-    command: ["python", "-c", "from edge_agents.agent.node_agent import EdgeNodeAgent; a = EdgeNodeAgent('edge-node-3', 'JetsonAGX-High', 'high', ram_total_mb=16384); print('Edge Node 3 Active')"]
-    deploy:
-      resources:
-        limits:
-          cpus: "4.0"
-          memory: 8192M
+    command: ["python", "-m", "edge_agents.agent.node_agent"]
+    volumes:
+      - *orchestrator-source
+      - *edge-agents-source
+      - *models-source
+      - ./config/models_registry.json:/app/config/models_registry.json:ro
+      - ./experiments/results/dataset_evaluation/checkpoints:/app/experiments/results/dataset_evaluation/checkpoints:ro
+    cpus: "4.0"
+    mem_limit: "8g"
+    gpus: all
     environment:
       - NODE_ID=edge-node-3
       - NODE_TIER=high
+      - NODE_NAME=Jetson AGX Orin Class
+      - RAM_TOTAL_MB=8192
+      - ORCHESTRATOR_URL=http://orchestrator:8000
       - HAS_GPU=true
+      - NVIDIA_VISIBLE_DEVICES=all
     depends_on:
-      - orchestrator
+      orchestrator:
+        condition: service_healthy
     networks:
       - edge-ai-mesh
+    restart: unless-stopped
+
+  cloud-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cloud-worker-1
+    command: ["python", "-m", "edge_agents.agent.node_agent"]
+    volumes:
+      - *orchestrator-source
+      - *edge-agents-source
+      - *models-source
+      - ./config/models_registry.json:/app/config/models_registry.json:ro
+      - ./experiments/results/dataset_evaluation/checkpoints:/app/experiments/results/dataset_evaluation/checkpoints:ro
+    cpus: "4.0"
+    mem_limit: "8g"
+    environment:
+      - NODE_ID=cloud-worker-1
+      - NODE_TIER=cloud
+      - NODE_NAME=Cloud Worker
+      - RAM_TOTAL_MB=32768
+      - ORCHESTRATOR_URL=http://orchestrator:8000
+    depends_on:
+      orchestrator:
+        condition: service_healthy
+    networks:
+      - edge-ai-mesh
+    restart: unless-stopped
 
   dashboard:
     build:
@@ -83,6 +163,10 @@ services:
     command: ["streamlit", "run", "dashboard/app.py", "--server.port=8501", "--server.address=0.0.0.0"]
     ports:
       - "8501:8501"
+    volumes:
+      - *orchestrator-source
+      - *edge-agents-source
+      - *models-source
     environment:
       - ORCHESTRATOR_URL=http://orchestrator:8000
     depends_on:

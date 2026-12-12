@@ -1,0 +1,56 @@
+{
+  "created_at_utc": "2026-12-12T15:43:17.470679+00:00",
+  "source": "fresh post-repair S1 smoke; five seeds 2026-2030, same labeled image and deadline, four schedulers per block, seeded algorithm order",
+  "runs": 20,
+  "paired_blocks": 5,
+  "algorithms": [
+    "FIXED_THRESHOLD",
+    "LEAST_LOADED",
+    "PROPOSED_RISK_AWARE",
+    "ROUND_ROBIN"
+  ],
+  "tasks_submitted": 20,
+  "tasks_completed": 20,
+  "tasks_failed": 0,
+  "unique_run_ids": 20,
+  "unique_task_ids": 20,
+  "unique_execution_attempt_ids": 20,
+  "all_attempts_actual_neural_network": true,
+  "run_duration_and_throughput_measured": true,
+  "sla_violation_counts_reconciled": true,
+  "recovery_rows": 0,
+  "recovery_note": "No faults in S1; recovery_events.csv contains only its header; missing recovery metrics remain empty.",
+  "algorithm_orders_by_seed": [
+    [
+      "ROUND_ROBIN",
+      "LEAST_LOADED",
+      "PROPOSED_RISK_AWARE",
+      "FIXED_THRESHOLD"
+    ],
+    [
+      "ROUND_ROBIN",
+      "LEAST_LOADED",
+      "PROPOSED_RISK_AWARE",
+      "FIXED_THRESHOLD"
+    ],
+    [
+      "FIXED_THRESHOLD",
+      "ROUND_ROBIN",
+      "PROPOSED_RISK_AWARE",
+      "LEAST_LOADED"
+    ],
+    [
+      "PROPOSED_RISK_AWARE",
+      "LEAST_LOADED",
+      "ROUND_ROBIN",
+      "FIXED_THRESHOLD"
+    ],
+    [
+      "FIXED_THRESHOLD",
+      "LEAST_LOADED",
+      "PROPOSED_RISK_AWARE",
+      "ROUND_ROBIN"
+    ]
+  ],
+  "status": "PASS"
+}

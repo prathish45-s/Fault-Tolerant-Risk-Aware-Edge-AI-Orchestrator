@@ -1,0 +1,4 @@
+run_id,task_id,fault_time,detection_time,decision_time,recovery_execution_start,restoration_time,recovery_action,success,recovery_time_ms,source_node_id,target_node_id
+live-20261212T161021Z-migrate,live-20261212T161021Z-migrate-b8c36eb6,1797091869.9367518,1797091876.3312323,1797091876.3314846,1797091877.9076073,1797091885.5117106,MIGRATE,True,15574.958801269531,edge-node-1,edge-node-3
+live-20261212T161021Z-migrate,live-20261212T161021Z-migrate-b8c36eb6,,1797091857.3592656,1797091882.8708005,,,KEEP,False,,edge-node-3,edge-node-3
+live-20261212T161021Z-migrate,live-20261212T161021Z-migrate-b8c36eb6,,1797091885.4928484,1797091885.4931545,,,MIGRATE,False,,edge-node-3,edge-node-2

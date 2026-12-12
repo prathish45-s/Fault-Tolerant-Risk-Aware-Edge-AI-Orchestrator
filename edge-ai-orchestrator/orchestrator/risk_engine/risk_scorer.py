@@ -33,6 +33,12 @@ class RiskEngine:
         self._ml_enabled = True
         self._ml_feature_weights = [0.035, 0.08, 0.030, 0.07, 0.025, -0.015, 0.008, 0.12, 0.45]
         self._ml_bias = -4.5
+        self._ml_model = None
+        self._ml_feature_names = [
+            "cpu_percent", "cpu_trend", "ram_percent", "ram_trend",
+            "temperature_c", "battery_percent", "network_latency_ms",
+            "queue_length", "consecutive_failures"
+        ]
 
     def evaluate_node(self, telemetry: EdgeNodeTelemetry) -> RiskAssessment:
         """
@@ -166,10 +172,12 @@ class RiskEngine:
         )
 
     def evaluate_node_ml(self, telemetry: EdgeNodeTelemetry) -> RiskAssessment:
-        """
-        Experimental ML predictor using Logistic Regression formulation.
-        Trained on simulated edge fault-injection dataset.
-        """
+        """Use a trained model only; never expose manually assigned weights as ML predictions."""
+        if self._ml_model is None:
+            raise RuntimeError(
+                "ML risk predictor is not trained. Train a RandomForestClassifier using "
+                "time-separated, controlled fault-injection runs before calling evaluate_node_ml."
+            )
         if not telemetry.is_available:
             return RiskAssessment(
                 node_id=telemetry.node_id,
@@ -192,9 +200,7 @@ class RiskEngine:
             float(telemetry.consecutive_failures)
         ]
 
-        z = self._ml_bias + sum(w * x for w, x in zip(self._ml_feature_weights, features))
-        # Sigmoid activation
-        prob = 1.0 / (1.0 + math.exp(-max(-15.0, min(15.0, z))))
+        prob = float(self._ml_model.predict_proba([features])[0][1])
         prob = round(max(0.0, min(1.0, prob)), 3)
 
         if prob < 0.35:
@@ -228,5 +234,22 @@ class RiskEngine:
             category=cat,
             confidence=0.88,
             contributing_factors=top_factors or ["ML inference predicts stable telemetry window"],
-            method="ml_logistic_regression"
+            method="ml_random_forest"
         )
+
+    def train_ml(self, X, y):
+        from sklearn.ensemble import RandomForestClassifier
+        import numpy as np
+
+        X_array = np.asarray(X, dtype=float)
+        y_array = np.asarray(y, dtype=int)
+        if len(X_array) < 20 or len(set(y_array.tolist())) < 2:
+            raise RuntimeError("Insufficient controlled-run samples to train ML risk predictor")
+        self._ml_model = RandomForestClassifier(
+            n_estimators=200,
+            max_depth=8,
+            class_weight="balanced",
+            random_state=42
+        )
+        self._ml_model.fit(X_array, y_array)
+        return self._ml_model

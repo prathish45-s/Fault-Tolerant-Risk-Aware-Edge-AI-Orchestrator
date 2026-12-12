@@ -1,112 +1,64 @@
-# Fault-Tolerant Risk-Aware Multi-Action Orchestrator for Continuous AI Inference in Resource-Constrained Edge Environments
+# Edge AI orchestrator prototype
 
-A research prototype for autonomous edge-AI orchestration. The system continuously monitors resource-constrained edge devices (Raspberry Pi, Jetson Nano, Jetson AGX Orin classes), forecasts resource degradation and failure risks, and executes autonomous recovery actions (**KEEP, MIGRATE, SWITCH_MODEL, REPLICATE, CLOUD_FALLBACK**) to maintain uninterrupted AI inference without task loss.
+This repository contains a FastAPI service, persistent Docker agents, a React
+dashboard at the repository root, a Streamlit view, and research scaffolding. It is
+not yet a validated experimental system. Containers share the Docker host and do
+not represent physically heterogeneous devices.
 
----
+## Start services
 
-## 1. System Architecture
-
-```text
-                               +----------------------------------------+
-                               |        Client / Dashboard (UI)         |
-                               +----------------------------------------+
-                                                   |  Task Submission & Telemetry Stream
-                                                   v
-                       +--------------------------------------------------------+
-                       |              CENTRAL ORCHESTRATOR                      |
-                       |                                                        |
-                       |  +---------------------+    +-----------------------+  |
-                       |  |    Task Manager     |    |    Model Registry     |  |
-                       |  |  (Queue, Retries,   |    | (MobileNetV3, ResNet) |  |
-                       |  |   Deduplication)    |    |  (Latency & Accuracy) |  |
-                       |  +---------------------+    +-----------------------+  |
-                       |             |                           |              |
-                       |             v                           v              |
-                       |  +--------------------------------------------------+  |
-                       |  |         Multi-Action Decision Engine             |  |
-                       |  |  Actions: KEEP | MIGRATE | SWITCH_MODEL |       |  |
-                       |  |           REPLICATE | CLOUD_FALLBACK             |  |
-                       |  +--------------------------------------------------+  |
-                       |             ^                           ^              |
-                       |             |                           |              |
-                       |  +---------------------+    +-----------------------+  |
-                       |  |     Risk Engine     |    | Recovery Coordinator  |  |
-                       |  | (Rule & ML Predict) |    | (Heartbeat & Timeout) |  |
-                       |  +---------------------+    +-----------------------+  |
-                       +--------------------------------------------------------+
-                                    |              |              |
-                   Telemetry/Heartbeat   Inference Dispatch   Autonomous Re-routing
-                                    v              v              v
-       +-----------------------+ +--------------------+ +-----------------------+ +----------------------+
-       |      Edge Node 1      | |    Edge Node 2     | |      Edge Node 3      | |    Cloud Fallback    |
-       |  (Raspberry Pi 4)     | |   (Jetson Nano)    | |  (Jetson AGX Orin)    | |    Worker (L4 GPU)   |
-       | Low CPU / 2GB RAM     | | Med CPU / 4GB RAM  | | High CPU / 16GB RAM   | | High Throughput      |
-       | Battery Powered       | | Maxwell GPU        | | Ampere Tensor GPU     | | Remote SLA Backstop  |
-       +-----------------------+ +--------------------+ +-----------------------+ +----------------------+
-```
-
----
-
-## 2. Mathematical Formulations
-
-### A. Risk Scoring Function $R(n)$
-
-For node $n$, composite degradation risk $R(n) \in [0.0, 1.0]$ is computed as:
-
-$$R(n) = \max \left( \sum_{i=1}^{7} w_i \cdot s_i(n), \; \text{Escalation}(CPU, RAM, Temp) \right)$$
-
-Where:
-- $s_1$: CPU utilization and velocity trend $\left(\frac{CPU}{100} + \alpha \Delta CPU\right)$ ($w_1 = 0.25$)
-- $s_2$: Memory saturation and trend $\left(\frac{RAM}{100} + \beta \Delta RAM\right)$ ($w_2 = 0.25$)
-- $s_3$: Thermal throttling proxy $T_c$ ($w_3 = 0.15$)
-- $s_4$: Battery discharge / remaining power proxy ($w_4 = 0.10$)
-- $s_5$: Network latency & jitter $\frac{L_{net}}{L_{max}}$ ($w_5 = 0.10$)
-- $s_6$: Task queue congestion $\frac{Q_{len}}{Q_{max}}$ ($w_6 = 0.10$)
-- $s_7$: Historical consecutive failure count ($w_7 = 0.05$)
-
-**Bottleneck Escalation:** If $CPU \ge 82\%$ or $RAM \ge 85\%$ or $Temp \ge 75^\circ\text{C}$, the node risk escalates non-linearly to prevent catastrophic dropping of active tasks.
-
-### B. Weighted Node Selection Utility $U(n, \tau)$
-
-For task $\tau$ with deadline $D_\tau$ and target accuracy $A_\tau$:
-
-$$U(n, \tau) = w_r (1 - R(n)) + w_h \text{Headroom}(n) + w_l \text{Margin}(D_\tau, L_{n, \tau}) + w_e \text{Battery}(n) - P_{queue}$$
-
----
-
-## 3. The Five Autonomous Actions
-
-| Action | Trigger Condition | Execution Mechanism |
-|---|---|---|
-| **KEEP** | $R(n) \le 0.60$ and expected latency $\le D_\tau$ | Task executes on assigned node without migration overhead. |
-| **MIGRATE** | $R(n) \ge 0.75$ or heartbeat loss | Safely reassigns queued/unfinished task to healthier node; updates state to `MIGRATING`. |
-| **SWITCH_MODEL** | Current model latency exceeds $D_\tau$ on node | Automatically switches to lighter model (e.g. MobileNetV3-Small) meeting $A_\tau$. |
-| **REPLICATE** | High-accuracy task ($A_\tau \ge 70\%$) on precarious node ($R(n) \ge 0.65$) | Dispatches duplicate to second device; thread-safe lock ensures first arrival wins. |
-| **CLOUD_FALLBACK** | All edge nodes unavailable or critical | Routes task to cloud worker with SLA guarantee. |
-
----
-
-## 4. Execution & Quickstart
-
-### Prerequisites
-- Python 3.10+
-- Optional: Docker & Docker Compose
-
-### Running Unit Tests
-All 8 verification scenarios from Section 7 run via standard Python:
-```bash
-python3 -m unittest edge-ai-orchestrator/tests/test_orchestrator.py
-```
-
-### Running Comparative Benchmarks
-Compare Round Robin, Least Loaded, Fixed Threshold, and Proposed Risk-Aware Multi-Action:
-```bash
-python3 edge-ai-orchestrator/experiments/benchmark_runner.py
-```
-
-### Running with Docker Compose
-```bash
+```powershell
 cd edge-ai-orchestrator
-docker-compose up --build
+docker compose up --build
 ```
-Orchestrator runs on port 8000; Streamlit Dashboard runs on port 8501.
+
+The API is on `http://localhost:8000`, Streamlit on `http://localhost:8501`, and
+the React dashboard can be started from the repository root with `npm run dev`.
+The Node server proxies its orchestrator API calls to `PYTHON_ORCHESTRATOR_URL`
+(default `http://127.0.0.1:8000`).
+
+Agents register and heartbeat with the API. Resource measurements use cgroups when
+available. When cgroup memory is unavailable, per-container memory is not available;
+host-wide RAM is not substituted. GPU is detected using `nvidia-smi` when present.
+Temperature and battery fields indicate whether they came from a sensor or are
+simulated. Network latency is a measured HTTP health-request round trip when the API
+is reachable; injected delay is application-level.
+
+## Real inference
+
+The inference engine supports torchvision MobileNetV3-Small and ResNet18 with
+pretrained ImageNet weights. It requires PyTorch, torchvision, Pillow, downloadable
+or cached weights, and an actual image supplied as `image_path` or `image_base64`.
+Use `/tasks/submit` with `image_base64`, a ground-truth label when available, model,
+deadline, accuracy requirement, and algorithm. The node reports the actual predicted
+class, confidence, model load time and inference duration. Ground-truth comparison
+only evaluates the supplied label; it is not a dataset-level accuracy estimate.
+
+## Current research limitations
+
+- `/benchmark` runs a bounded real-inference S1 smoke benchmark for 1–50 tasks per
+  scheduler. It does not inject faults; CPU/RAM/energy values are returned as
+  unavailable when not measured. CSV evidence is saved under
+  `experiments/results/final_validation/benchmark-lab/`.
+- `experiments/experiment_framework.py` remains a separate broader scenario runner.
+  Its application-level fault injections and task input paths require validation
+  before using its output as research evidence.
+- Existing CSV and SQLite result artifacts are preserved and must not be assumed to
+  contain measured observations without provenance verification.
+- The ML risk predictor is not trained by default. Rule-based scores are heuristics.
+- Fault injection endpoints primarily alter application telemetry; they do not
+  enact cgroup stress, Docker stop/restart, or `tc/netem` network shaping.
+- Task reassignment reruns inference from original input; it is not live container
+  migration. Exactly-once completion is guarded in the in-memory task manager, not a
+  distributed transaction across process crashes.
+- Oxford-IIIT Pet split integrity, held-out dataset metrics, and one live Docker
+  recovery suite are validated for seed 42; they are not a multi-seed study.
+- The 30-seed matched experiment matrix and SPSS inferential pipeline remain
+  unvalidated end-to-end. No 600-run experiment or significance claim is included.
+
+See [docs/INITIAL_AUDIT.md](docs/INITIAL_AUDIT.md) and the root `docs/` files for
+architecture, methodology, reproducibility, measurement limitations, interpretation,
+and API notes. See [the dataset accuracy report](../docs/DATASET_ACCURACY_EVALUATION.md)
+for measured Oxford-IIIT Pet results and evidence. The exact Compose smoke checks and
+test availability depend on local Docker, Python packages, model-weight access, and
+image data.

@@ -7,7 +7,9 @@ and all 8 interactive fault injection & resource tuning controls.
 
 import sys
 import os
+import re
 import time
+import requests
 
 current_dir = os.path.dirname(os.path.abspath(__file__))
 parent_dir = os.path.dirname(current_dir)
@@ -23,10 +25,35 @@ except ImportError:
 from orchestrator.api.app import orchestrator_service
 from orchestrator.task_manager.models import (
     InferenceTask,
+    EdgeNodeTelemetry,
+    OrchestratorDecision,
     TaskStatus,
     SchedulingAlgorithm,
-    RecoveryAction
+    RecoveryAction,
 )
+
+
+def _from_api(payload, model_type):
+    fields = model_type.__dataclass_fields__
+    converted = {
+        re.sub(r"(?<!^)(?=[A-Z])", "_", key).lower(): value
+        for key, value in payload.items()
+    }
+    values = {key: value for key, value in converted.items() if key in fields}
+    if model_type is InferenceTask:
+        values["status"] = TaskStatus(values["status"])
+    elif model_type is OrchestratorDecision:
+        values["action"] = RecoveryAction(values["action"])
+    return model_type(**values)
+
+
+def _post_api(orchestrator_url, path, payload):
+    response = requests.post(
+        f"{orchestrator_url}{path}", json=payload, timeout=10.0
+    )
+    response.raise_for_status()
+    return response.json()
+
 
 def run_dashboard():
     if not HAS_STREAMLIT:
@@ -42,9 +69,22 @@ def run_dashboard():
     st.title("⚡ Fault-Tolerant Risk-Aware Edge-AI Orchestrator")
     st.caption("Autonomous edge node risk forecasting, continuous inference monitoring & multi-action recovery")
 
-    telemetries = orchestrator_service.node_monitor.get_all_telemetries()
-    all_tasks = orchestrator_service.task_manager.list_tasks()
-    decisions = orchestrator_service.task_manager.get_decision_history(limit=50)
+    orchestrator_url = os.getenv("ORCHESTRATOR_URL", "http://127.0.0.1:8000").rstrip("/")
+    try:
+        response = requests.get(f"{orchestrator_url}/state", timeout=5.0)
+        response.raise_for_status()
+        state = response.json()
+    except (requests.RequestException, ValueError) as exc:
+        st.error(f"Unable to load live orchestrator state from {orchestrator_url}: {exc}")
+        st.stop()
+
+    nodes = [_from_api(node, EdgeNodeTelemetry) for node in state["nodes"]]
+    telemetries = {node.node_id: node for node in nodes}
+    all_tasks = [_from_api(task, InferenceTask) for task in state["tasks"]]
+    decisions = [
+        _from_api(decision, OrchestratorDecision)
+        for decision in state["decisions"][-50:]
+    ]
 
     # 1-7. Top KPI summary metrics
     total_nodes = len(telemetries)
@@ -66,6 +106,9 @@ def run_dashboard():
     col7.metric("7. Failed Tasks", failed_tasks)
 
     st.divider()
+    if not telemetries:
+        st.warning("The orchestrator has not registered any edge agents yet.")
+        st.stop()
 
     # 8-10. Edge Nodes Grid with Risk & Utilization
     st.subheader("🖥️ Connected Edge Nodes & Risk Telemetry")
@@ -124,43 +167,109 @@ def run_dashboard():
             )
             submitted = st.form_submit_button("🚀 Dispatch Task")
             if submitted:
-                new_task = InferenceTask(
-                    deadline_ms=float(deadline),
-                    min_accuracy_pct=float(min_acc),
-                    model_id=selected_model
+                image_path = os.path.join(
+                    parent_dir, "experiments", "test_images", "samoyed.jpg"
                 )
-                algo_enum = SchedulingAlgorithm(sched_algo)
-                scheduled_task, dec = orchestrator_service.submit_and_schedule(new_task, algorithm=algo_enum)
-                st.success(f"Task {scheduled_task.task_id} dispatched to **{dec.target_node_id}** via **{dec.action.value}** ({dec.selected_model_id})")
-                st.info(f"Rationale: {dec.rationale}")
+                try:
+                    with open(image_path, "rb") as image_file:
+                        import base64
+                        image_b64 = base64.b64encode(image_file.read()).decode("ascii")
+                    result = _post_api(orchestrator_url, "/tasks/submit", {
+                        "deadline_ms": float(deadline),
+                        "min_accuracy_pct": float(min_acc),
+                        "model_id": selected_model,
+                        "algorithm": sched_algo,
+                        "image_base64": image_b64,
+                        "ground_truth_label": "Samoyed",
+                        "sample_image_name": "samoyed.jpg",
+                    })
+                except (OSError, requests.RequestException, ValueError) as exc:
+                    st.error(f"Task submission failed: {exc}")
+                else:
+                    decision = result["decision"]
+                    st.success(
+                        f"Task {result['task']['task_id']} dispatched to "
+                        f"**{decision['target_node_id']}** via "
+                        f"**{decision['action']}** ({decision['selected_model_id']})"
+                    )
+                    st.info(f"Rationale: {decision['rationale']}")
+                    st.rerun()
 
     with ctrl_col2:
         st.markdown("#### 2-8. Resource Tuning & Chaos Fault Injection")
         target_fault_node = st.selectbox("Target Node", list(telemetries.keys()))
         fcol1, fcol2, fcol3, fcol4 = st.columns(4)
         if fcol1.button("🔥 CPU Overload"):
-            orchestrator_service.node_monitor.inject_fault(target_fault_node, "cpu_overload", {"cpu_percent": 96.0})
-            st.rerun()
+            try:
+                _post_api(orchestrator_url, "/fault", {
+                    "node_id": target_fault_node,
+                    "fault_type": "cpu_overload",
+                    "params": {"cpu_percent": 96.0},
+                })
+            except requests.RequestException as exc:
+                st.error(f"CPU fault injection failed: {exc}")
+            else:
+                st.rerun()
         if fcol2.button("💾 RAM Overload"):
-            orchestrator_service.node_monitor.inject_fault(target_fault_node, "ram_overload", {"ram_percent": 94.0})
-            st.rerun()
+            try:
+                _post_api(orchestrator_url, "/fault", {
+                    "node_id": target_fault_node,
+                    "fault_type": "ram_overload",
+                    "params": {"ram_percent": 94.0},
+                })
+            except requests.RequestException as exc:
+                st.error(f"RAM fault injection failed: {exc}")
+            else:
+                st.rerun()
         if fcol3.button("🌐 Net Failure"):
-            orchestrator_service.node_monitor.inject_fault(target_fault_node, "network_failure", {"latency_ms": 480.0})
-            st.rerun()
+            try:
+                _post_api(orchestrator_url, "/fault", {
+                    "node_id": target_fault_node,
+                    "fault_type": "network_failure",
+                    "params": {"latency_ms": 480.0},
+                })
+            except requests.RequestException as exc:
+                st.error(f"Network fault injection failed: {exc}")
+            else:
+                st.rerun()
         if fcol4.button("⚡ Fail Task"):
-            orchestrator_service.trigger_task_failure(target_fault_node)
-            st.rerun()
+            try:
+                _post_api(orchestrator_url, "/trigger-task-failure", {
+                    "node_id": target_fault_node,
+                })
+            except requests.RequestException as exc:
+                st.error(f"Task failure trigger failed: {exc}")
+            else:
+                st.rerun()
 
         fcol5, fcol6, fcol7 = st.columns(3)
         if fcol5.button("🛑 Stop Node"):
-            orchestrator_service.node_monitor.inject_fault(target_fault_node, "stop_node")
-            st.rerun()
+            try:
+                _post_api(orchestrator_url, "/fault", {
+                    "node_id": target_fault_node, "fault_type": "stop_node"
+                })
+            except requests.RequestException as exc:
+                st.error(f"Node stop failed: {exc}")
+            else:
+                st.rerun()
         if fcol6.button("🔄 Restart Node"):
-            orchestrator_service.node_monitor.restart_node(target_fault_node)
-            st.rerun()
+            try:
+                _post_api(orchestrator_url, "/restart-node", {
+                    "node_id": target_fault_node
+                })
+            except requests.RequestException as exc:
+                st.error(f"Node restart failed: {exc}")
+            else:
+                st.rerun()
         if fcol7.button("🧹 Clear Faults"):
-            orchestrator_service.node_monitor.inject_fault(target_fault_node, "clear")
-            st.rerun()
+            try:
+                _post_api(orchestrator_url, "/fault", {
+                    "node_id": target_fault_node, "fault_type": "clear"
+                })
+            except requests.RequestException as exc:
+                st.error(f"Fault clearing failed: {exc}")
+            else:
+                st.rerun()
 
         with st.expander("🎚️ Change Simulated Device Resource Levels"):
             t_node = telemetries[target_fault_node]
@@ -169,14 +278,18 @@ def run_dashboard():
             new_temp = st.slider("Simulated Temp °C", 30.0, 95.0, float(t_node.temperature_c))
             new_lat = st.slider("Simulated Latency ms", 5.0, 500.0, float(t_node.network_latency_ms))
             if st.button("Apply Resource Levels"):
-                orchestrator_service.update_node_resources(
-                    target_fault_node,
-                    cpu_percent=new_cpu,
-                    ram_percent=new_ram,
-                    temperature_c=new_temp,
-                    network_latency_ms=new_lat
-                )
-                st.rerun()
+                try:
+                    _post_api(orchestrator_url, "/node-resources", {
+                        "node_id": target_fault_node,
+                        "cpu_percent": new_cpu,
+                        "ram_percent": new_ram,
+                        "temperature_c": new_temp,
+                        "network_latency_ms": new_lat,
+                    })
+                except requests.RequestException as exc:
+                    st.error(f"Resource update failed: {exc}")
+                else:
+                    st.rerun()
 
     st.divider()
 
@@ -207,7 +320,11 @@ def run_dashboard():
             "Model": t.model_id,
             "Latency (ms)": t.execution_time_ms,
             "Deadline (ms)": t.deadline_ms,
-            "Accuracy (%)": t.measured_accuracy_pct or t.min_accuracy_pct,
+            "Accuracy (%)": (
+                t.measured_accuracy_pct
+                if t.measured_accuracy_pct is not None
+                else "Not measured"
+            ),
             "Retries": t.retry_count,
             "Migrations": t.migration_count,
             "SLA Violated": t.sla_violated

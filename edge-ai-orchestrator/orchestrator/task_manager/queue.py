@@ -94,10 +94,10 @@ class TaskManager:
         task_id: str,
         node_id: str,
         execution_time_ms: float,
-        accuracy_pct: float,
+        accuracy_pct: Optional[float],
         predicted_label: str,
         confidence: float,
-        energy_joules: float
+        energy_joules: Optional[float]
     ) -> Tuple[bool, Optional[InferenceTask], str]:
         """
         Thread-safe duplicate prevention for replicated tasks.

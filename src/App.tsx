@@ -12,6 +12,19 @@ import { BenchmarkLab } from './components/BenchmarkLab';
 import { GeminiChat } from './components/GeminiChat';
 import { ClusterState, BenchmarkMetrics, InferenceTask, OrchestratorDecision } from './types';
 
+const camelize = (value: any): any => {
+  if (Array.isArray(value)) return value.map(camelize);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        key.replace(/_([a-z])/g, (_match, letter: string) => letter.toUpperCase()),
+        camelize(item),
+      ]),
+    );
+  }
+  return value;
+};
+
 export default function App() {
   const [clusterState, setClusterState] = useState<ClusterState | null>(null);
   const [activeTab, setActiveTab] = useState<'fleet' | 'inference' | 'decisions' | 'benchmark' | 'gemini'>('fleet');
@@ -97,9 +110,10 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ nodeId })
       });
-      const data = await res.json();
+      const data = camelize(await res.json());
+      if (!res.ok) throw new Error(data.detail || data.error || `Recovery request failed (${res.status})`);
       await fetchState();
-      return data;
+      return { ...data, decision: data.decision ?? data.recoveryDecision };
     } catch (e: any) {
       console.error('Task failure trigger failed:', e);
       return null;
@@ -111,13 +125,16 @@ export default function App() {
     minAccuracyPct: number;
     modelId: string;
     sampleImageName: string;
+    imageBase64: string;
+    algorithm: string;
   }): Promise<{ task: InferenceTask; decision: OrchestratorDecision }> => {
     const res = await fetch('/api/orchestrator/tasks/submit', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(taskParams)
     });
-    const data = await res.json();
+    const data = camelize(await res.json());
+    if (!res.ok) throw new Error(data.detail || data.error || `Task submission failed (${res.status})`);
     await fetchState();
     return data;
   };
@@ -136,7 +153,8 @@ export default function App() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(claimData)
     });
-    const data = await res.json();
+    const data = camelize(await res.json());
+    if (!res.ok) throw new Error(data.detail || data.error || `Task result failed (${res.status})`);
     await fetchState();
     return data;
   };
@@ -148,6 +166,9 @@ export default function App() {
       body: JSON.stringify({ numTasks })
     });
     const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.detail || data.error || `Benchmark request failed (${res.status})`);
+    }
     await fetchState();
     return data;
   };

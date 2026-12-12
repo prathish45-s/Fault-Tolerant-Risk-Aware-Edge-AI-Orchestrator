@@ -12,6 +12,8 @@ Implements clearly-labeled configurable simulations for:
 
 import os
 import time
+import subprocess
+import glob
 from typing import Dict, Any, Optional
 from orchestrator.task_manager.models import EdgeNodeTelemetry
 
@@ -35,7 +37,8 @@ class ResourceCollector:
     ):
         self.node_id = node_id
         self.tier = tier
-        self.ram_total_mb = ram_total_mb
+        # Prefer the actual cgroup limit. Environment tier labels are not telemetry.
+        self.ram_total_mb = self._read_cgroup_memory_limit() or ram_total_mb
         self.battery_powered = battery_powered
         self.battery_pct = initial_battery_pct
         self.temperature_c = base_temp_c
@@ -53,43 +56,67 @@ class ResourceCollector:
 
     def collect(self, current_queue_len: int = 0, active_tasks: int = 0) -> EdgeNodeTelemetry:
         """
-        Samples real system stats (via psutil or fallback), applies simulated tier scaling & faults.
+        Samples container cgroups where available. Host-wide fallback is labelled and
+        never represented as container memory.
         """
         real_cpu = 0.0
         real_ram_pct = 0.0
-        
-        if HAS_PSUTIL:
+        measurement_source = "none"
+        ram_used_mb = 0.0
+
+        cgroup_cpu, cgroup_ram = self._read_cgroup_usage()
+        if cgroup_cpu is not None or cgroup_ram is not None:
+            if cgroup_cpu is not None:
+                real_cpu = cgroup_cpu
+            elif HAS_PSUTIL:
+                real_cpu = psutil.cpu_percent(interval=None)
+            if cgroup_ram is not None:
+                ram_used_mb = cgroup_ram
+                real_ram_pct = min(100.0, ram_used_mb / max(1.0, self.ram_total_mb) * 100.0)
+            measurement_source = "container_cgroup" if cgroup_cpu is not None else "container_cgroup_memory_host_cpu"
+        elif HAS_PSUTIL:
             try:
                 real_cpu = psutil.cpu_percent(interval=None)
-                mem = psutil.virtual_memory()
-                real_ram_pct = mem.percent
+                # No cgroup memory data means per-container memory is unknown.
+                real_ram_pct = 0.0
+                ram_used_mb = 0.0
+                measurement_source = "psutil_host_cpu_container_memory_unavailable"
             except Exception:
-                real_cpu = 15.0
-                real_ram_pct = 25.0
-        else:
-            # Fallback baseline
-            real_cpu = 15.0
-            real_ram_pct = 28.0
+                real_cpu = 0.0
+                real_ram_pct = 0.0
+                ram_used_mb = 0.0
+                measurement_source = "unavailable"
 
-        # Adjust based on tier characteristics
-        # Low-tier nodes experience higher percentage load for the same workload
-        tier_multiplier = {"low": 1.7, "medium": 1.0, "high": 0.55}.get(self.tier, 1.0)
-        
-        computed_cpu = min(100.0, (real_cpu * 0.4 + 10.0 + (active_tasks * 20.0) + self.artificial_cpu_load) * tier_multiplier)
-        computed_ram_used = min(self.ram_total_mb, (self.ram_total_mb * 0.25) + (active_tasks * 220.0) + self.artificial_ram_load_mb)
-        computed_ram_pct = round((computed_ram_used / self.ram_total_mb) * 100.0, 1)
+        computed_cpu = min(100.0, real_cpu + self.artificial_cpu_load)
+        computed_ram_used = min(
+            self.ram_total_mb,
+            ram_used_mb + self.artificial_ram_load_mb
+        )
+        computed_ram_pct = min(
+            100.0,
+            computed_ram_used / max(1.0, self.ram_total_mb) * 100.0
+        )
 
-        # Thermal simulation: temperature rises with CPU utilization
-        target_temp = 40.0 + (computed_cpu * 0.38)
-        self.temperature_c = round(self.temperature_c * 0.85 + target_temp * 0.15, 1)
+        temperature, temperature_simulated = self._read_temperature()
+        if temperature is None:
+            temperature = self.temperature_c
+            temperature_simulated = True
+        self.temperature_c = temperature
 
-        # Battery simulation: drains gradually when battery powered, faster under high load
-        if self.battery_powered and self.battery_pct > 0.0:
-            drain = 0.05 + (computed_cpu * 0.002)
-            self.battery_pct = max(0.0, round(self.battery_pct - drain, 2))
+        battery_pct = self.battery_pct if self.battery_powered else 100.0
+        battery_simulated = self.battery_powered
 
-        # Latency simulation
-        latency = round(self.base_latency_ms + (current_queue_len * 4.5) + self.network_delay_jitter_ms, 1)
+        gpu_available, gpu_percent = self._read_gpu()
+        measured_latency = self._measure_network_latency()
+        latency_source = "http_health_round_trip"
+        if measured_latency is None:
+            # Keep the risk engine's numeric input usable, but label this configured
+            # placeholder so dashboards/experiments cannot call it a measurement.
+            measured_latency = self.base_latency_ms
+            latency_source = "configured_fallback_not_measured"
+        latency = max(0.0, measured_latency + self.network_delay_jitter_ms)
+        if self.network_delay_jitter_ms:
+            latency_source += "+application_injected_delay"
 
         cpu_trend = round(computed_cpu - self._last_cpu, 2)
         ram_trend = round(computed_ram_pct - self._last_ram, 2)
@@ -98,6 +125,8 @@ class ResourceCollector:
 
         return EdgeNodeTelemetry(
             node_id=self.node_id,
+            name=os.getenv("NODE_NAME", self.node_id),
+            tier=self.tier,
             timestamp=time.time(),
             cpu_percent=round(computed_cpu, 1),
             cpu_trend=cpu_trend,
@@ -105,17 +134,130 @@ class ResourceCollector:
             ram_total_mb=self.ram_total_mb,
             ram_percent=computed_ram_pct,
             ram_trend=ram_trend,
-            gpu_available=(self.tier in ("medium", "high")),
-            gpu_percent=round(computed_cpu * 0.85, 1) if self.tier in ("medium", "high") else 0.0,
+            gpu_available=gpu_available,
+            gpu_percent=round(gpu_percent, 1),
             temperature_c=self.temperature_c,
-            is_temperature_simulated=True,  # Clearly labeled simulated
-            battery_percent=self.battery_pct,
-            is_battery_simulated=self.battery_powered,  # Clearly labeled simulated
+            is_temperature_simulated=temperature_simulated,
+            battery_percent=battery_pct,
+            is_battery_simulated=battery_simulated,
             network_latency_ms=latency,
+            network_measurement_source=latency_source,
             queue_length=current_queue_len,
             active_tasks=active_tasks,
-            is_available=not self.is_offline
+            is_available=not self.is_offline,
+            telemetry_source=measurement_source
         )
+
+    def _read_cgroup_usage(self):
+        try:
+            cpu_usage = None
+            cpu_max = None
+            memory_usage = None
+
+            v2 = "/sys/fs/cgroup"
+            cpu_stat = os.path.join(v2, "cpu.stat")
+            cpu_max_path = os.path.join(v2, "cpu.max")
+            memory_current = os.path.join(v2, "memory.current")
+            if os.path.exists(cpu_stat) and os.path.exists(cpu_max_path):
+                with open(cpu_stat, "r", encoding="utf-8") as f:
+                    stats = dict(line.split()[:2] for line in f if len(line.split()) >= 2)
+                usage_usec = int(stats.get("usage_usec", "0"))
+                with open(cpu_max_path, "r", encoding="utf-8") as f:
+                    cpu_max_parts = f.read().strip().split()
+                quota = None if cpu_max_parts[0] == "max" else float(cpu_max_parts[0]) / float(cpu_max_parts[1])
+                if hasattr(self, "_last_cgroup_cpu_usage") and hasattr(self, "_last_cgroup_cpu_time"):
+                    usage_delta = usage_usec - self._last_cgroup_cpu_usage
+                    wall_delta = time.perf_counter() - self._last_cgroup_cpu_time
+                    capacity = quota if quota is not None else (psutil.cpu_count() if HAS_PSUTIL else 1.0)
+                    cpu_usage = min(100.0, usage_delta / max(1.0, wall_delta * 1000000.0) / max(0.1, capacity or 1.0) * 100.0)
+                self._last_cgroup_cpu_usage = usage_usec
+                self._last_cgroup_cpu_time = time.perf_counter()
+            if os.path.exists(memory_current):
+                with open(memory_current, "r", encoding="utf-8") as f:
+                    memory_usage = int(f.read().strip()) / (1024 * 1024)
+
+            if cpu_usage is not None or memory_usage is not None:
+                return (round(cpu_usage, 1) if cpu_usage is not None else None,
+                        round(memory_usage, 1) if memory_usage is not None else None)
+        except Exception:
+            pass
+
+        try:
+            usage_file = "/sys/fs/cgroup/cpuacct/cpuacct.usage"
+            memory_file = "/sys/fs/cgroup/memory/memory.usage_in_bytes"
+            if os.path.exists(usage_file) and os.path.exists(memory_file):
+                with open(usage_file, "r", encoding="utf-8") as f:
+                    usage_ns = int(f.read().strip())
+                with open(memory_file, "r", encoding="utf-8") as f:
+                    memory_usage = int(f.read().strip()) / (1024 * 1024)
+                cpu_usage = 0.0
+                if hasattr(self, "_last_cgroup_cpu_usage") and hasattr(self, "_last_cgroup_cpu_time"):
+                    usage_delta = usage_ns - self._last_cgroup_cpu_usage
+                    wall_delta = time.perf_counter() - self._last_cgroup_cpu_time
+                    cpu_usage = min(100.0, usage_delta / max(1.0, wall_delta * 1000000000.0) * 100.0)
+                self._last_cgroup_cpu_usage = usage_ns
+                self._last_cgroup_cpu_time = time.perf_counter()
+                return round(cpu_usage, 1), round(memory_usage, 1)
+        except Exception:
+            pass
+        return None, None
+
+    @staticmethod
+    def _read_cgroup_memory_limit():
+        for path in ("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes"):
+            try:
+                with open(path, "r", encoding="utf-8") as handle:
+                    raw = handle.read().strip()
+                if raw == "max":
+                    continue
+                value = int(raw)
+                if value > 0 and value < (1 << 60):
+                    return value / (1024 * 1024)
+            except (OSError, ValueError):
+                continue
+        return None
+
+    def _read_temperature(self):
+        for pattern in ("//sys/class/thermal/thermal_zone*/temp", "/sys/class/hwmon/hwmon*/temp*_input"):
+            for path in glob.glob(pattern.replace("//", "/")):
+                try:
+                    with open(path, "r", encoding="utf-8") as f:
+                        value = float(f.read().strip())
+                    if value > 1000:
+                        value /= 1000.0
+                    return round(value, 1), False
+                except Exception:
+                    continue
+        return None, True
+
+    def _read_gpu(self):
+        try:
+            result = subprocess.run(
+                ["nvidia-smi", "--query-gpu=utilization.gpu", "--format=csv,noheader,nounits"],
+                capture_output=True,
+                text=True,
+                timeout=2.0
+            )
+            if result.returncode == 0:
+                values = [float(v.strip()) for v in result.stdout.splitlines() if v.strip()]
+                if values:
+                    return True, sum(values) / len(values)
+        except Exception:
+            pass
+        return False, 0.0
+
+    def _measure_network_latency(self):
+        orchestrator_url = os.getenv("ORCHESTRATOR_URL")
+        if not orchestrator_url:
+            return self.base_latency_ms
+        try:
+            import urllib.request
+            start = time.perf_counter()
+            with urllib.request.urlopen(orchestrator_url.rstrip("/") + "/health", timeout=1.0):
+                pass
+            return (time.perf_counter() - start) * 1000.0
+        except Exception:
+            return None
 
     def set_artificial_load(self, cpu_load: float = 0.0, ram_load_mb: float = 0.0):
         self.artificial_cpu_load = cpu_load

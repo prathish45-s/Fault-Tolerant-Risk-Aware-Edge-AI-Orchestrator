@@ -1,0 +1,35 @@
+{
+  "status": "PASS",
+  "split_counts": {
+    "train": 2944,
+    "validation": 736,
+    "test": 3669
+  },
+  "class_count": 37,
+  "split_ids_disjoint": true,
+  "all_manifest_paths_resolved": true,
+  "official_test": [
+    {
+      "model_id": "mobilenet_v3_small",
+      "sample_count": 3669,
+      "top1_accuracy_pct": 84.00109021531753,
+      "all_predictions_and_image_hashes_match_preserved_run": true,
+      "macro_precision_preserved_report": 0.8533395459063011,
+      "macro_recall_preserved_report": 0.8381051508401711,
+      "macro_f1_preserved_report": 0.83818617671998,
+      "top5_accuracy_preserved_report": 98.99155083128917
+    },
+    {
+      "model_id": "resnet18",
+      "sample_count": 3669,
+      "top1_accuracy_pct": 89.07059144180975,
+      "all_predictions_and_image_hashes_match_preserved_run": true,
+      "macro_precision_preserved_report": 0.8949683411604431,
+      "macro_recall_preserved_report": 0.8897602561485335,
+      "macro_f1_preserved_report": 0.88903735531692,
+      "top5_accuracy_preserved_report": 99.4548923412374
+    }
+  ],
+  "model_selection_uses_validation_only": true,
+  "test_metrics_note": "Fresh CUDA test inference independently matched every preserved image hash, label and top-1 prediction. Top-5 and macro metrics are read from the prior full evaluator report; this smoke evaluator only produces top-1 metrics."
+}

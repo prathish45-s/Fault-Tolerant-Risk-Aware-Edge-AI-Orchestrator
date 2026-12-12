@@ -100,7 +100,10 @@ class MultiActionDecisionEngine:
             # Need migration or cloud fallback
             healthy_alternatives = [
                 nid for nid, r in risk_assessments.items()
-                if nid != curr_node_id and telemetries[nid].is_available and r.category != RiskCategory.CRITICAL
+                if nid in node_tiers
+                and nid != curr_node_id
+                and telemetries[nid].is_available
+                and r.category != RiskCategory.CRITICAL
             ]
             if healthy_alternatives:
                 # Pick best alternative node
@@ -155,7 +158,10 @@ class MultiActionDecisionEngine:
             # If no model can meet deadline on this node, check if another higher-tier node can
             healthy_alternatives = [
                 nid for nid, r in risk_assessments.items()
-                if nid != curr_node_id and telemetries[nid].is_available and r.risk_score < 0.60
+                if nid in node_tiers
+                and nid != curr_node_id
+                and telemetries[nid].is_available
+                and r.risk_score < 0.60
             ]
             for alt_id in healthy_alternatives:
                 alt_tier = node_tiers.get(alt_id, "low")
@@ -191,7 +197,10 @@ class MultiActionDecisionEngine:
             # Overloaded node. Should we MIGRATE or REPLICATE?
             healthy_alternatives = [
                 nid for nid, r in risk_assessments.items()
-                if nid != curr_node_id and telemetries[nid].is_available and r.risk_score < self.sla["max_allowed_risk_score"]
+                if nid in node_tiers
+                and nid != curr_node_id
+                and telemetries[nid].is_available
+                and r.risk_score < self.sla["max_allowed_risk_score"]
             ]
             
             if healthy_alternatives:
@@ -243,7 +252,9 @@ class MultiActionDecisionEngine:
     ) -> OrchestratorDecision:
         available_nodes = [
             nid for nid, t in telemetries.items()
-            if t.is_available and risk_assessments[nid].category != RiskCategory.CRITICAL
+            if nid in node_tiers
+            and t.is_available
+            and risk_assessments[nid].category != RiskCategory.CRITICAL
         ]
         
         if not available_nodes:
@@ -291,6 +302,10 @@ class MultiActionDecisionEngine:
         risk_assessments: Dict[str, RiskAssessment]
     ) -> List[str]:
         scores: List[Tuple[float, str]] = []
+        candidate_ids = [
+            node_id for node_id in candidate_ids
+            if node_id in node_tiers and node_id in telemetries
+        ]
         
         for nid in candidate_ids:
             telem = telemetries[nid]

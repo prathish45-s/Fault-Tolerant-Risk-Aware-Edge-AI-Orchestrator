@@ -43,8 +43,10 @@ class EdgeModelLoader:
         descriptor = {
             "model_id": model_id,
             "backend": backend,
-            "documented_top1_accuracy": benchmark.get("top1_accuracy_pct", 67.4),
-            "measurement_type": benchmark.get("measurement_type", "Configured Benchmark Estimate")
+            "documented_top1_accuracy": benchmark.get("top1_accuracy_pct"),
+            "measurement_type": benchmark.get(
+                "measurement_type", "No measured dataset profile available"
+            )
         }
         self._loaded_models[model_id] = descriptor
         return descriptor

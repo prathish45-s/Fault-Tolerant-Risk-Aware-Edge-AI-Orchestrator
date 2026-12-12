@@ -23,12 +23,17 @@ export const BenchmarkLab: React.FC<BenchmarkLabProps> = ({ onRunBenchmark }) =>
   const [numTasks, setNumTasks] = useState<number>(30);
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [results, setResults] = useState<Record<string, BenchmarkMetrics> | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const handleRun = async () => {
     setIsRunning(true);
+    setError(null);
     try {
       const data = await onRunBenchmark(numTasks);
       setResults(data);
+    } catch (cause) {
+      setResults(null);
+      setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
       setIsRunning(false);
     }
@@ -62,7 +67,7 @@ export const BenchmarkLab: React.FC<BenchmarkLabProps> = ({ onRunBenchmark }) =>
             Experimental Baseline Evaluation Lab
           </h2>
           <p className="text-xs text-slate-400">
-            Compare the Proposed Risk-Aware Multi-Action Orchestrator against classical baselines under reproducible edge fault conditions.
+            Run a bounded normal-operation inference smoke check across four schedulers. Fault-injection experiments are separate.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -85,7 +90,7 @@ export const BenchmarkLab: React.FC<BenchmarkLabProps> = ({ onRunBenchmark }) =>
             Workload Batch Size (Tasks per Algorithm)
           </label>
           <div className="flex items-center gap-2">
-            {[20, 30, 50].map((count) => (
+            {[1, 20, 30, 50].map((count) => (
               <button
                 key={count}
                 onClick={() => setNumTasks(count)}
@@ -95,12 +100,12 @@ export const BenchmarkLab: React.FC<BenchmarkLabProps> = ({ onRunBenchmark }) =>
                     : 'bg-slate-800 text-slate-400 hover:text-white'
                 }`}
               >
-                {count} Tasks
+                {count === 1 ? '1 Task (Smoke)' : `${count} Tasks`}
               </button>
             ))}
           </div>
           <p className="text-[11px] text-slate-400 mt-1.5">
-            Injects simultaneous dynamic CPU stress on Node 1 mid-batch to test autonomous recovery vs dropouts.
+            Runs real image inference for each scheduler in normal operation. CPU, RAM, energy, and recovery metrics show N/A when not measured.
           </p>
         </div>
 
@@ -146,13 +151,13 @@ export const BenchmarkLab: React.FC<BenchmarkLabProps> = ({ onRunBenchmark }) =>
                     <th className="py-3 px-2.5 text-center">Comp %</th>
                     <th className="py-3 px-2.5 text-center">Fail %</th>
                     <th className="py-3 px-2.5 text-center">SLA Viol %</th>
-                    <th className="py-3 px-2.5 text-center">Avg Latency</th>
+                    <th className="py-3 px-2.5 text-center">Avg E2E Latency</th>
                     <th className="py-3 px-2.5 text-center">Avg CPU/RAM</th>
                     <th className="py-3 px-2.5 text-center">Throughput</th>
                     <th className="py-3 px-2.5 text-center">Rec Time</th>
                     <th className="py-3 px-2.5 text-center">Unnec Mig</th>
                     <th className="py-3 px-2.5 text-center">Succ Recov</th>
-                    <th className="py-3 px-3 text-center">Energy Proxy</th>
+                    <th className="py-3 px-3 text-center">Energy</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/60">
@@ -191,19 +196,21 @@ export const BenchmarkLab: React.FC<BenchmarkLabProps> = ({ onRunBenchmark }) =>
                           </span>
                         </td>
                         <td className="py-3.5 px-2.5 text-center">
-                          {m.avgLatencyMs.toFixed(1)} ms
+                          {m.avgLatencyMs == null ? 'N/A' : `${m.avgLatencyMs.toFixed(1)} ms`}
                         </td>
                         <td className="py-3.5 px-2.5 text-center text-slate-400">
-                          {(m.avgCpuPct ?? 45.0).toFixed(0)}% / {(m.avgRamPct ?? 40.0).toFixed(0)}%
+                          {m.avgCpuPct == null || m.avgRamPct == null
+                            ? 'N/A'
+                            : `${m.avgCpuPct.toFixed(0)}% / ${m.avgRamPct.toFixed(0)}%`}
                         </td>
                         <td className="py-3.5 px-2.5 text-center text-teal-400">
-                          {(m.throughputTasksPerSec ?? 12.5).toFixed(1)} /s
+                          {m.throughputTasksPerSec == null ? 'N/A' : `${m.throughputTasksPerSec.toFixed(1)} /s`}
                         </td>
                         <td className="py-3.5 px-2.5 text-center text-slate-300">
-                          {(m.avgRecoveryTimeMs ?? 0).toFixed(1)} ms
+                          {m.avgRecoveryTimeMs == null ? 'N/A' : `${m.avgRecoveryTimeMs.toFixed(1)} ms`}
                         </td>
                         <td className="py-3.5 px-2.5 text-center text-amber-400">
-                          {m.unnecessaryMigrations ?? 0}
+                          {m.unnecessaryMigrations == null ? 'N/A' : m.unnecessaryMigrations}
                         </td>
                         <td className="py-3.5 px-2.5 text-center">
                           <span className="font-bold text-cyan-400">
@@ -211,7 +218,7 @@ export const BenchmarkLab: React.FC<BenchmarkLabProps> = ({ onRunBenchmark }) =>
                           </span>
                         </td>
                         <td className="py-3.5 px-3 text-center text-slate-400">
-                          {m.avgEnergyJoules.toFixed(3)} J
+                          {m.avgEnergyJoules == null ? 'N/A' : `${m.avgEnergyJoules.toFixed(3)} J`}
                         </td>
                       </tr>
                     );
@@ -233,8 +240,8 @@ export const BenchmarkLab: React.FC<BenchmarkLabProps> = ({ onRunBenchmark }) =>
               <div className="space-y-3">
                 {Object.entries(results).map(([algoKey, m]) => {
                   const isProposed = algoKey === 'PROPOSED_RISK_AWARE';
-                  const maxLat = Math.max(...Object.values(results).map((r) => r.avgLatencyMs), 1);
-                  const pct = Math.min(100, (m.avgLatencyMs / maxLat) * 100);
+                  const maxLat = Math.max(...Object.values(results).map((r) => r.avgLatencyMs ?? 0), 1);
+                  const pct = Math.min(100, ((m.avgLatencyMs ?? 0) / maxLat) * 100);
 
                   return (
                     <div key={algoKey} className="text-xs">
@@ -242,7 +249,7 @@ export const BenchmarkLab: React.FC<BenchmarkLabProps> = ({ onRunBenchmark }) =>
                         <span className={`text-[11px] font-medium ${isProposed ? 'text-emerald-400 font-bold' : 'text-slate-300'}`}>
                           {algorithmNames[algoKey] || algoKey}
                         </span>
-                        <span className="font-mono text-white">{m.avgLatencyMs.toFixed(1)} ms</span>
+                        <span className="font-mono text-white">{m.avgLatencyMs == null ? 'N/A' : `${m.avgLatencyMs.toFixed(1)} ms`}</span>
                       </div>
                       <div className="h-2 w-full bg-slate-800 rounded-full overflow-hidden">
                         <div
@@ -294,6 +301,10 @@ export const BenchmarkLab: React.FC<BenchmarkLabProps> = ({ onRunBenchmark }) =>
               </div>
             </div>
           </div>
+        </div>
+      ) : error ? (
+        <div role="alert" className="bg-rose-500/10 border border-rose-500/30 rounded-xl p-4 text-sm text-rose-200">
+          Measured benchmark failed: {error}
         </div>
       ) : (
         <div className="bg-slate-900/40 border border-dashed border-slate-800 rounded-2xl p-10 text-center text-xs text-slate-500">

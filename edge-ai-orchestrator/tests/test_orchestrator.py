@@ -7,6 +7,7 @@ import unittest
 import time
 import sys
 import os
+import tempfile
 
 # Ensure package root is in python path
 current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -32,7 +33,24 @@ from orchestrator.api.app import OrchestratorService
 
 class TestEdgeAIOrchestrator(unittest.TestCase):
     def setUp(self):
-        self.service = OrchestratorService()
+        self._db_dir = tempfile.TemporaryDirectory(prefix="edge-orchestrator-tests-")
+        self.service = OrchestratorService(db_path=os.path.join(self._db_dir.name, "test.db"))
+        # Deterministic in-memory fixtures for unit tests only. Production startup
+        # remains empty until real agents register.
+        for node_id, tier, cpu, ram, total in (
+            ("edge-node-1", "low", 25.0, 700.0, 2048.0),
+            ("edge-node-2", "medium", 22.0, 1400.0, 4096.0),
+            ("edge-node-3", "high", 18.0, 2800.0, 8192.0),
+        ):
+            self.service.node_tiers[node_id] = tier
+            self.service.node_monitor.register_node(EdgeNodeTelemetry(
+                node_id=node_id, cpu_percent=cpu, ram_used_mb=ram,
+                ram_total_mb=total, ram_percent=ram / total * 100,
+                telemetry_source="unit_test_fixture"
+            ))
+
+    def tearDown(self):
+        self._db_dir.cleanup()
 
     def test_scenario_1_healthy_node_assignment(self):
         """
@@ -140,23 +158,36 @@ class TestEdgeAIOrchestrator(unittest.TestCase):
         self.assertTrue(len(decisions) >= 1)
         recovered_task = self.service.task_manager.get_task("task-sc4-001")
         self.assertIsNotNone(recovered_task)
-        self.assertEqual(recovered_task.status, TaskStatus.MIGRATING)
+        self.assertEqual(recovered_task.status, TaskStatus.SCHEDULED)
         self.assertNotEqual(recovered_task.assigned_node_id, "edge-node-2")
         self.assertGreater(recovered_task.migration_count, 0)
 
     def test_scenario_5_deadline_model_switching(self):
         """
         Scenario 5:
-        Make one model too slow for the task deadline. Verify model switching when a feasible alternative exists.
+        Set a deadline between the registry's measured model latency profiles and
+        verify that a feasible faster model is selected.
         """
-        # ResNet18 expected latency on low-tier node is ~320ms
-        # Task has a tight deadline of 120ms, but min accuracy of 65.0%
-        # MobileNetV3-Small has expected latency of 75ms and 67.4% accuracy!
+        profiles = [
+            self.service.model_registry.get_model(model_id)
+            for model_id in ("mobilenet_v3_small", "resnet18")
+        ]
+        faster, slower = sorted(
+            profiles, key=lambda profile: profile.expected_latency_ms["low"]
+        )
+        self.assertLess(
+            faster.expected_latency_ms["low"],
+            slower.expected_latency_ms["low"],
+        )
+        deadline = (
+            faster.expected_latency_ms["low"]
+            + slower.expected_latency_ms["low"]
+        ) / 2.0
         task = InferenceTask(
             task_id="task-sc5-001",
-            deadline_ms=130.0,
-            min_accuracy_pct=65.0,
-            model_id="resnet18",
+            deadline_ms=deadline,
+            min_accuracy_pct=0.0,
+            model_id=slower.id,
             assigned_node_id="edge-node-1"
         )
         telems = self.service.node_monitor.get_all_telemetries()
@@ -164,10 +195,9 @@ class TestEdgeAIOrchestrator(unittest.TestCase):
             task, telems, self.service.node_monitor.cloud_worker, self.service.node_tiers
         )
 
-        self.assertIn(decision.action, [RecoveryAction.SWITCH_MODEL, RecoveryAction.MIGRATE])
-        if decision.action == RecoveryAction.SWITCH_MODEL:
-            self.assertEqual(decision.selected_model_id, "mobilenet_v3_small")
-            self.assertIn("Switched to lighter model", decision.rationale)
+        self.assertEqual(decision.action, RecoveryAction.SWITCH_MODEL)
+        self.assertEqual(decision.selected_model_id, faster.id)
+        self.assertIn("Switched to lighter model", decision.rationale)
 
     def test_scenario_6_unavailable_devices_cloud_fallback(self):
         """

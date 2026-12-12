@@ -20,6 +20,7 @@ class NodeMonitor:
         self._history: Dict[str, List[EdgeNodeTelemetry]] = {}
         # Fault injection state
         self._injected_faults: Dict[str, Dict[str, Any]] = {}
+        self.timeout_detected_at: Dict[str, float] = {}
         # Cloud worker telemetry
         self.cloud_worker: EdgeNodeTelemetry = EdgeNodeTelemetry(
             node_id="cloud-worker-1",
@@ -91,6 +92,7 @@ class NodeMonitor:
                 if telem.is_available and (now - telem.last_heartbeat) > self.heartbeat_timeout_seconds:
                     telem.is_available = False
                     telem.consecutive_failures += 1
+                    self.timeout_detected_at[nid] = now
                     timed_out.append(nid)
         return timed_out
 

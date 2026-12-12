@@ -25,7 +25,7 @@ import { EdgeNodeTelemetry, RiskCategory, ClusterState } from '../types';
 
 interface FleetGridProps {
   nodes: EdgeNodeTelemetry[];
-  cloudWorker: EdgeNodeTelemetry;
+  cloudWorker: EdgeNodeTelemetry | null;
   summary?: ClusterState['summary'];
   onInjectFault: (nodeId: string, faultType: string, params?: Record<string, any>) => Promise<void>;
   onRestartNode: (nodeId: string) => Promise<void>;
@@ -561,13 +561,13 @@ export const FleetGrid: React.FC<FleetGridProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-semibold text-white text-sm">{cloudWorker.name}</h3>
+                <h3 className="font-semibold text-white text-sm">{cloudWorker?.name || 'Cloud worker not registered'}</h3>
                 <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-blue-500/10 text-blue-300 border border-blue-500/20">
                   REMOTE SLA BACKSTOP
                 </span>
               </div>
               <p className="text-xs text-slate-400">
-                16-Core Serverless Compute | NVIDIA L4 24GB GPU | Invoked via CLOUD_FALLBACK when edge nodes cannot satisfy latency or accuracy SLAs
+                {cloudWorker ? `Live agent telemetry · ${cloudWorker.gpuAvailable ? 'GPU available' : 'GPU unavailable'} · ${cloudWorker.isAvailable ? 'available' : 'unavailable'}` : 'Waiting for live cloud-worker registration'}
               </p>
             </div>
           </div>
@@ -575,15 +575,15 @@ export const FleetGrid: React.FC<FleetGridProps> = ({
           <div className="flex items-center gap-4 text-xs font-mono">
             <div className="bg-slate-950/80 px-3 py-1.5 rounded-lg border border-slate-800">
               <span className="text-slate-400">RTT Latency: </span>
-              <span className="text-blue-300 font-semibold">{cloudWorker.networkLatencyMs.toFixed(0)} ms</span>
+              <span className="text-blue-300 font-semibold">{cloudWorker ? `${cloudWorker.networkLatencyMs.toFixed(0)} ms` : '—'}</span>
             </div>
             <div className="bg-slate-950/80 px-3 py-1.5 rounded-lg border border-slate-800">
               <span className="text-slate-400">Cost/Task: </span>
-              <span className="text-emerald-400 font-semibold">$0.0012</span>
+              <span className="text-emerald-400 font-semibold">Not measured</span>
             </div>
             <div className="bg-slate-950/80 px-3 py-1.5 rounded-lg border border-slate-800">
               <span className="text-slate-400">Risk: </span>
-              <span className="text-emerald-400 font-semibold">0.12 (LOW)</span>
+              <span className="text-emerald-400 font-semibold">{cloudWorker ? `${cloudWorker.riskScore.toFixed(2)} (${cloudWorker.riskCategory})` : '—'}</span>
             </div>
           </div>
         </div>

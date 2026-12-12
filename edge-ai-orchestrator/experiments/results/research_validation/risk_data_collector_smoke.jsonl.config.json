@@ -1,0 +1,24 @@
+{
+  "run_id": "20261212T164707Z-49e0378a",
+  "created_at_utc": "2026-12-12T16:47:07.871058+00:00",
+  "api": "http://127.0.0.1:8000",
+  "duration_seconds": 1.0,
+  "sample_interval_seconds": 1.0,
+  "label_horizon_seconds": 5.0,
+  "features": [
+    "cpuPercent",
+    "cpuTrend",
+    "ramPercent",
+    "ramTrend",
+    "networkLatencyMs",
+    "queueLength",
+    "activeTasks",
+    "consecutiveFailures",
+    "isAvailable"
+  ],
+  "feature_sources": "live /state node telemetry; temperature and battery deliberately excluded because sources are simulated",
+  "target": "node unavailable/failure-counter increase OR an accepted inference SLA violation during future horizon",
+  "negative_label_rule": "node remained available and at least one accepted inference completed within deadline during horizon",
+  "unknown_label_rule": "no observed failure and no accepted inference outcome, or missing end state",
+  "temporal_split_required": "split by timestamp before fitting; never random-split overlapping windows"
+}

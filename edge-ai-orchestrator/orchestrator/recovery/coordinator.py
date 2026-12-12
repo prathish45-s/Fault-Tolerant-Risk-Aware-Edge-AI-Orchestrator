@@ -115,7 +115,9 @@ class RecoveryCoordinator:
         if decision.action == RecoveryAction.MIGRATE:
             task.assigned_node_id = decision.target_node_id
             task.model_id = decision.selected_model_id
-            task.status = TaskStatus.MIGRATING
+            # Reassignment is task-level retry from the original payload. Return it
+            # to the dispatch queue; MIGRATING is not polled by agents.
+            task.status = TaskStatus.SCHEDULED
         elif decision.action == RecoveryAction.SWITCH_MODEL:
             task.model_id = decision.selected_model_id
         elif decision.action == RecoveryAction.REPLICATE:
