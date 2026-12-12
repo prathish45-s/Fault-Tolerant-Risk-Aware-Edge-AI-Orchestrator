@@ -30,3 +30,5 @@ blob-report/
 
 # Local browser snapshots, if generated and not project fixtures
 .playwright-mcp/
+edge-ai-orchestrator/experiments/results/research_validation/playwright-artifacts/
+edge-ai-orchestrator/experiments/results/research_validation/frontend_e2e_report.json

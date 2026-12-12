@@ -22,7 +22,7 @@
     "preserveOutput": "always",
     "projects": [
       {
-        "outputDir": "D:/Project/Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator/test-results",
+        "outputDir": "D:/Project/Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator/edge-ai-orchestrator/experiments/results/research_validation/playwright-artifacts",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
@@ -42,7 +42,7 @@
       {
         "grep": {},
         "grepInvert": null,
-        "outputDir": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\test-results",
+        "outputDir": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\experiments\\results\\research_validation\\playwright-artifacts",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
@@ -120,7 +120,7 @@
         "CODEX_SANDBOX_NETWORK_DISABLED": "1",
         "CODEX_SESSION_ID": "01a26ac6-101e-7ca3-a92b-fef4fc61994b",
         "CODEX_THREAD_ID": "01a26ac6-101e-7ca3-a92b-fef4fc61994b",
-        "CODEX_TOOL_CALL_ID": "exec-242d3bfd-677b-4cc9-b15f-2441c35a0d0b",
+        "CODEX_TOOL_CALL_ID": "exec-b6aa1623-67c3-4d94-b252-91f0fa45fb1f",
         "CODEX_VERSION": "0.177.3",
         "COLOR": "0",
         "COLORTERM": "",
@@ -250,12 +250,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 16959,
+                  "duration": 20070,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-12T17:41:11.519Z",
+                  "startTime": "2026-12-12T17:46:08.591Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -273,8 +273,8 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-12T17:41:08.228Z",
-    "duration": 22265.984,
+    "startTime": "2026-12-12T17:45:59.639Z",
+    "duration": 31965.1,
     "expected": 1,
     "skipped": 0,
     "unexpected": 0,
