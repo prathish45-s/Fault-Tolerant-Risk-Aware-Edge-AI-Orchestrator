@@ -125,9 +125,11 @@ class TaskManager:
             task.confidence_score = confidence
             task.energy_consumed_joules = energy_joules
             
-            # Check SLA deadline violation
+            # Check SLA deadline violation (execution-only and end-to-end)
             if execution_time_ms > task.deadline_ms:
                 task.sla_violated = True
+            e2e_ms = (task.completed_at - task.created_at) * 1000.0
+            task.e2e_sla_violated = e2e_ms > task.deadline_ms
 
             return True, task, "ACCEPTED"
 
@@ -156,8 +158,30 @@ class TaskManager:
             if task.retry_count <= self.max_retries:
                 task.status = TaskStatus.MIGRATING
                 task.migration_count += 1
+                task.started_at = None
                 return True, task
             else:
                 task.status = TaskStatus.FAILED
                 task.completed_at = time.time()
                 return False, task
+
+    def count_pending_by_node(self) -> Dict[str, int]:
+        counts: Dict[str, int] = {}
+        with self._lock:
+            for task in self.tasks.values():
+                if task.assigned_node_id and task.status in (
+                    TaskStatus.PENDING,
+                    TaskStatus.QUEUED,
+                    TaskStatus.SCHEDULED,
+                    TaskStatus.RUNNING,
+                    TaskStatus.MIGRATING,
+                ):
+                    counts[task.assigned_node_id] = counts.get(task.assigned_node_id, 0) + 1
+        return counts
+
+    def reset(self):
+        with self._lock:
+            self.tasks.clear()
+            self.decisions_log.clear()
+            self._completed_task_ids.clear()
+            self._in_flight_claims.clear()

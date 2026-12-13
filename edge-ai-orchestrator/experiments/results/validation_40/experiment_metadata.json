@@ -1,0 +1,73 @@
+{
+  "created_at_utc": "2026-12-13T07:52:35.783774+00:00",
+  "orchestrator_url": "http://127.0.0.1:8000",
+  "experiment_design": {
+    "scenarios": {
+      "S1": "Normal operation (no fault injected)",
+      "S2": "CPU overload (real Python CPU burn inside edge-node-1-low, verified cgroup CPU >= 82%)",
+      "S3": "RAM pressure (real touched allocation inside edge-node-1-low targeting 88.5% cgroup RAM, verified >= 85%)",
+      "S4": "Network degradation (Linux tc netem egress delay 350ms +/- 50ms normal + 3% loss on edge-node-1-low eth0)",
+      "S5": "Sudden node failure (mid-run docker stop -t 1 on active edge node carrying batch-1 tasks)"
+    },
+    "algorithms": [
+      "ROUND_ROBIN",
+      "LEAST_LOADED",
+      "FIXED_THRESHOLD",
+      "PROPOSED_RISK_AWARE"
+    ],
+    "seeds": [
+      0,
+      1
+    ],
+    "tasks_per_run": 12,
+    "total_expected_runs": 40,
+    "total_completed_runs": 40,
+    "matched_block_count": 10,
+    "randomization": "Algorithm execution order randomized per matched (scenario, seed) block using deterministic seed.",
+    "workload_control": "All 4 algorithms in each (scenario, seed) block receive identical images, ground-truth labels, models, accuracy floors, and deadlines.",
+    "warm_model_policy": "Agent daemons pre-warm mobilenet_v3_small and resnet18 once at container startup; steady-state inference excludes container cold start.",
+    "sla_definition": "SLA_MET requires completion_status == COMPLETED and end_to_end_latency_ms <= deadline_ms.",
+    "recovery_aggregation_rule": "run-level recovery_time_ms is the arithmetic mean of recovery_time_ms across successful recovery events (success==True) in that run; NULL when 0 successful recoveries occurred. recovery_success_rate_pct is 100 * recovery_success_count / recovery_attempt_count, NULL when 0 attempts occurred.",
+    "missing_measurement_policy": "Unmeasured or non-applicable metrics (e.g., recovery metrics without recovery events, replication_overhead_ms without REPLICATE, energy_joules) remain NULL (empty CSV cells), never zero-filled."
+  },
+  "hardware_software": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "cpu_model": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "logical_cores": 16,
+    "physical_cores": 12,
+    "total_ram_gb": 15.63,
+    "docker_server_version": "29.10.1",
+    "containers": [
+      "/edge-node-1-low|edge-ai-orchestrator-edge-node-1|sha256:1741c6dad6a25ab789cd3aecdbf88cb7f7b4123e4e51589155f1b85477c60397",
+      "/edge-node-2-medium|edge-ai-orchestrator-edge-node-2|sha256:e07038dc21f273f6773333bdca551bb814c74bb1aa4fc8d88c078d381f287f23",
+      "/edge-node-3-high|edge-ai-orchestrator-edge-node-3|sha256:16090a4e14c82a9714ba1b97f0a9a6882021f441db34a9db5ef7b07c0135341e",
+      "/cloud-worker-1|edge-ai-orchestrator-cloud-worker|sha256:9d047c286de77a7f90d7778168cb20910de1619bc1ba82acd04622e51d287965",
+      "/edge-ai-orchestrator|edge-ai-orchestrator-orchestrator|sha256:24c3e172e4a96e3a2f704911e67cfbe7d674b58a537846665828f4084386b619"
+    ],
+    "packages": [
+      "fastapi==0.168.0",
+      "numpy==2.5.4",
+      "pandas==3.1.2",
+      "psutil==7.2.2",
+      "requests==2.34.2",
+      "scikit-learn==1.10.0",
+      "torch==2.11.0+cu128",
+      "torchvision==0.26.0+cu128",
+      "uvicorn==0.56.0"
+    ]
+  },
+  "config_hashes_sha256": {
+    "experiment_framework": "9f7683387c898ff6283217fde75a0ea8c5071ab84999ac834ecd0ee241b328be",
+    "orchestrator_app": "b1159ad0042274d4b1af5527d4f2fd418f95196b8ed8daed3aafde68ddba6c12",
+    "node_agent": "cc05394d02bfd6cdb455a9d374120d1416f759b8c9e3329ad1821305aa0fe87d",
+    "docker_compose": "bcba251b66b4f75ef5c2528d090a1cc6dc8d40cd97ac068d0a58984bbc0165dc",
+    "models_registry": "fd7dc81989335026960e2b0a83d94424d5ef289f77f1108dbb0cd7e94c557488",
+    "decision_weights": "6d827127b40f44387ce8bd0da734d0f1ef73e50f9675f7f538c8cd537866c0c1",
+    "test_manifest": "cc93e7735339cdae7f99b7ad8c1b79c838eaff98928c6e467c89d2541d365358"
+  },
+  "checkpoint_hashes_sha256": {
+    "mobilenet_v3_small_oxford_iiit_pet_37.pth": "f81218afb56699e28d3bbe08237e33f317ec767088500d71c55657f69c6eb8de",
+    "resnet18_oxford_iiit_pet_37.pth": "5001d7ca77351d747ae5742b3040bfcf279dab0516d28dfd2e783833e5e40093"
+  }
+}

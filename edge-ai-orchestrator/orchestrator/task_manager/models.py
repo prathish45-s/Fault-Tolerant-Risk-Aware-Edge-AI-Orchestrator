@@ -131,6 +131,7 @@ class InferenceTask:
     migration_count: int = 0
     replicated: bool = False
     is_cloud_fallback: bool = False
+    algorithm: SchedulingAlgorithm = SchedulingAlgorithm.PROPOSED_RISK_AWARE
     input_data_meta: Dict[str, Any] = field(default_factory=dict)
     
     # Execution metrics
@@ -143,11 +144,13 @@ class InferenceTask:
     confidence_score: float = 0.0
     energy_consumed_joules: Optional[float] = None
     sla_violated: bool = False
+    e2e_sla_violated: bool = False
     error_message: Optional[str] = None
 
     def to_dict(self) -> Dict[str, Any]:
         res = asdict(self)
         res["status"] = self.status.value
+        res["algorithm"] = self.algorithm.value
         return res
 
 @dataclass

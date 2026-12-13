@@ -15,6 +15,7 @@ import time
 import subprocess
 import glob
 from typing import Dict, Any, Optional
+import requests
 from orchestrator.task_manager.models import EdgeNodeTelemetry
 
 # Attempt psutil import
@@ -53,6 +54,16 @@ class ResourceCollector:
         # Last sample for trend
         self._last_cpu: float = 20.0
         self._last_ram: float = 30.0
+        self._http_session = requests.Session()
+        self._last_gpu_poll_at: float = 0.0
+        self._cached_gpu = (False, 0.0)
+        # Seed initial delta baselines so the first collect() uses cgroup CPU
+        self._read_cgroup_usage()
+        if HAS_PSUTIL:
+            try:
+                psutil.cpu_percent(interval=None)
+            except Exception:
+                pass
 
     def collect(self, current_queue_len: int = 0, active_tasks: int = 0) -> EdgeNodeTelemetry:
         """
@@ -231,6 +242,11 @@ class ResourceCollector:
         return None, True
 
     def _read_gpu(self):
+        if os.getenv("HAS_GPU", "false").lower() != "true" and not os.path.exists("/dev/nvidia0"):
+            return False, 0.0
+        now = time.monotonic()
+        if now - self._last_gpu_poll_at < 1.0:
+            return self._cached_gpu
         try:
             result = subprocess.run(
                 ["nvidia-smi", "--query-gpu=utilization.gpu", "--format=csv,noheader,nounits"],
@@ -241,20 +257,26 @@ class ResourceCollector:
             if result.returncode == 0:
                 values = [float(v.strip()) for v in result.stdout.splitlines() if v.strip()]
                 if values:
-                    return True, sum(values) / len(values)
+                    self._cached_gpu = (True, sum(values) / len(values))
+                    self._last_gpu_poll_at = now
+                    return self._cached_gpu
         except Exception:
             pass
-        return False, 0.0
+        self._cached_gpu = (False, 0.0)
+        self._last_gpu_poll_at = now
+        return self._cached_gpu
 
     def _measure_network_latency(self):
         orchestrator_url = os.getenv("ORCHESTRATOR_URL")
         if not orchestrator_url:
             return self.base_latency_ms
         try:
-            import urllib.request
             start = time.perf_counter()
-            with urllib.request.urlopen(orchestrator_url.rstrip("/") + "/health", timeout=1.0):
-                pass
+            resp = self._http_session.get(
+                orchestrator_url.rstrip("/") + "/health",
+                timeout=2.0,
+            )
+            resp.raise_for_status()
             return (time.perf_counter() - start) * 1000.0
         except Exception:
             return None

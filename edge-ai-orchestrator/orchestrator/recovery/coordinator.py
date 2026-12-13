@@ -5,13 +5,14 @@ device overloads, and triggers autonomous re-orchestration.
 """
 
 import time
-from typing import List, Dict, Optional, Tuple
+from typing import List, Dict, Optional, Tuple, Any
 from orchestrator.task_manager.models import (
     InferenceTask,
     TaskStatus,
     RecoveryAction,
     OrchestratorDecision,
-    RiskCategory
+    RiskCategory,
+    SchedulingAlgorithm,
 )
 from orchestrator.task_manager.queue import TaskManager
 from orchestrator.monitoring.heartbeat import NodeMonitor
@@ -33,16 +34,21 @@ class RecoveryCoordinator:
         self.risk_engine = risk_engine
         self.execution_timeout_seconds = execution_timeout_seconds
 
-    def check_and_recover(self, node_tiers: Dict[str, str]) -> List[OrchestratorDecision]:
+    def check_and_recover(
+        self,
+        node_tiers: Dict[str, str],
+        schedulers: Optional[Dict[SchedulingAlgorithm, Any]] = None,
+    ) -> List[OrchestratorDecision]:
         """
         Executes a recovery sweep:
         1. Detects heartbeat drops and flags nodes.
         2. Inspects running/queued tasks on offline or high-risk nodes.
         3. Checks for execution timeouts.
-        4. Re-orchestrates affected tasks via MultiActionDecisionEngine.
+        4. Re-orchestrates affected tasks using each task's configured algorithm.
         """
         recovery_decisions: List[OrchestratorDecision] = []
-        
+        now = time.time()
+
         # 1. Check heartbeat timeouts
         timed_out_nodes = self.node_monitor.check_heartbeat_timeouts()
         telemetries = self.node_monitor.get_all_telemetries()
@@ -53,22 +59,41 @@ class RecoveryCoordinator:
             if t.status in (TaskStatus.SCHEDULED, TaskStatus.RUNNING, TaskStatus.MIGRATING, TaskStatus.PENDING)
         ]
 
-        now = time.time()
+        def _decide_for_task(task_obj: InferenceTask, curr_node_id: Optional[str]) -> OrchestratorDecision:
+            if task_obj.algorithm == SchedulingAlgorithm.PROPOSED_RISK_AWARE or not schedulers:
+                return self.decision_engine.decide(
+                    task=task_obj,
+                    telemetries=telemetries,
+                    cloud_worker=self.node_monitor.cloud_worker,
+                    node_tiers=node_tiers,
+                )
+            scheduler = schedulers.get(task_obj.algorithm)
+            if scheduler is None:
+                return self.decision_engine.decide(
+                    task=task_obj,
+                    telemetries=telemetries,
+                    cloud_worker=self.node_monitor.cloud_worker,
+                    node_tiers=node_tiers,
+                )
+            decision = scheduler.schedule(
+                task_obj, telemetries, node_tiers, self.decision_engine.model_registry
+            )
+            decision.source_node_id = curr_node_id
+            if decision.action == RecoveryAction.KEEP and decision.target_node_id != curr_node_id:
+                decision.action = RecoveryAction.MIGRATE
+            return decision
+
         for task in active_tasks:
             # Check execution timeout
             if task.started_at and (now - task.started_at) > self.execution_timeout_seconds:
+                curr_node = task.assigned_node_id
                 can_retry, updated_task = self.task_manager.record_failure_and_retry(
                     task.task_id,
-                    task.assigned_node_id or "unknown",
+                    curr_node or "unknown",
                     f"Execution timed out (> {self.execution_timeout_seconds}s)"
                 )
                 if can_retry and updated_task:
-                    dec = self.decision_engine.decide(
-                        task=updated_task,
-                        telemetries=telemetries,
-                        cloud_worker=self.node_monitor.cloud_worker,
-                        node_tiers=node_tiers
-                    )
+                    dec = _decide_for_task(updated_task, curr_node)
                     self.task_manager.record_decision(dec)
                     self._apply_decision(updated_task, dec)
                     recovery_decisions.append(dec)
@@ -76,6 +101,13 @@ class RecoveryCoordinator:
 
             # Check if assigned node is down or timed out
             curr_node = task.assigned_node_id
+            if task.replicated and task.target_replicas:
+                any_replica_alive = any(
+                    telemetries.get(rep) and telemetries[rep].is_available
+                    for rep in task.target_replicas
+                )
+                if any_replica_alive:
+                    continue
             if curr_node and (curr_node in timed_out_nodes or not telemetries.get(curr_node, None) or not telemetries[curr_node].is_available):
                 can_retry, updated_task = self.task_manager.record_failure_and_retry(
                     task.task_id,
@@ -83,19 +115,19 @@ class RecoveryCoordinator:
                     "Heartbeat lost / device offline"
                 )
                 if can_retry and updated_task:
-                    dec = self.decision_engine.decide(
-                        task=updated_task,
-                        telemetries=telemetries,
-                        cloud_worker=self.node_monitor.cloud_worker,
-                        node_tiers=node_tiers
-                    )
+                    dec = _decide_for_task(updated_task, curr_node)
                     self.task_manager.record_decision(dec)
                     self._apply_decision(updated_task, dec)
                     recovery_decisions.append(dec)
                 continue
 
-            # Check if node has suddenly entered CRITICAL risk while task is running/queued
-            if curr_node and curr_node in telemetries:
+            # Proactive risk escalation applies only to PROPOSED_RISK_AWARE
+            if (
+                task.algorithm == SchedulingAlgorithm.PROPOSED_RISK_AWARE
+                and curr_node
+                and curr_node in telemetries
+                and task.migration_count < self.task_manager.max_retries
+            ):
                 risk_eval = self.risk_engine.evaluate_node(telemetries[curr_node])
                 if risk_eval.category == RiskCategory.CRITICAL:
                     dec = self.decision_engine.decide(
@@ -105,6 +137,9 @@ class RecoveryCoordinator:
                         node_tiers=node_tiers
                     )
                     if dec.action in (RecoveryAction.MIGRATE, RecoveryAction.CLOUD_FALLBACK, RecoveryAction.REPLICATE):
+                        if dec.action in (RecoveryAction.MIGRATE, RecoveryAction.CLOUD_FALLBACK):
+                            task.migration_count += 1
+                            task.started_at = None
                         self.task_manager.record_decision(dec)
                         self._apply_decision(task, dec)
                         recovery_decisions.append(dec)
@@ -115,16 +150,34 @@ class RecoveryCoordinator:
         if decision.action == RecoveryAction.MIGRATE:
             task.assigned_node_id = decision.target_node_id
             task.model_id = decision.selected_model_id
+            task.started_at = None
+            task.scheduled_at = time.time()
             # Reassignment is task-level retry from the original payload. Return it
             # to the dispatch queue; MIGRATING is not polled by agents.
             task.status = TaskStatus.SCHEDULED
         elif decision.action == RecoveryAction.SWITCH_MODEL:
             task.model_id = decision.selected_model_id
+            if task.status == TaskStatus.MIGRATING:
+                task.started_at = None
+                task.scheduled_at = time.time()
+                task.status = TaskStatus.SCHEDULED
         elif decision.action == RecoveryAction.REPLICATE:
             task.replicated = True
             if decision.target_node_id:
                 task.target_replicas = [task.assigned_node_id or "", decision.target_node_id]
+            if task.status == TaskStatus.MIGRATING:
+                task.started_at = None
+                task.scheduled_at = time.time()
+                task.status = TaskStatus.SCHEDULED
         elif decision.action == RecoveryAction.CLOUD_FALLBACK:
             task.is_cloud_fallback = True
             task.assigned_node_id = decision.target_node_id
+            task.model_id = decision.selected_model_id
+            task.started_at = None
+            task.scheduled_at = time.time()
+            task.status = TaskStatus.SCHEDULED
+        elif decision.action == RecoveryAction.KEEP and task.status == TaskStatus.MIGRATING:
+            # Post-failure re-scheduling on the same node must re-enter SCHEDULED so it can be re-dispatched.
+            task.started_at = None
+            task.scheduled_at = time.time()
             task.status = TaskStatus.SCHEDULED

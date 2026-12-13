@@ -42,15 +42,29 @@ class NodeMonitor:
 
     def register_node(self, telemetry: EdgeNodeTelemetry):
         with self._lock:
+            nid = telemetry.node_id
+            self.timeout_detected_at.pop(nid, None)
             telemetry.last_heartbeat = time.time()
-            self.nodes_telemetry[telemetry.node_id] = telemetry
-            if telemetry.node_id not in self._history:
-                self._history[telemetry.node_id] = []
-            self._history[telemetry.node_id].append(telemetry)
+            if nid in self._injected_faults:
+                fault = self._injected_faults[nid]
+                if fault.get("cpu_override") is not None:
+                    telemetry.cpu_percent = fault["cpu_override"]
+                if fault.get("ram_override") is not None:
+                    telemetry.ram_percent = fault["ram_override"]
+                    telemetry.ram_used_mb = (telemetry.ram_total_mb * telemetry.ram_percent) / 100.0
+                if fault.get("latency_override") is not None:
+                    telemetry.network_latency_ms = fault["latency_override"]
+                if fault.get("offline", False):
+                    telemetry.is_available = False
+                telemetry.injected_fault = fault.get("type")
+            self.nodes_telemetry[nid] = telemetry
+            if nid not in self._history:
+                self._history[nid] = [telemetry]
 
     def record_heartbeat(self, telemetry: EdgeNodeTelemetry):
         with self._lock:
             nid = telemetry.node_id
+            self.timeout_detected_at.pop(nid, None)
             telemetry.last_heartbeat = time.time()
             
             # Apply any active injected fault
@@ -162,3 +176,20 @@ class NodeMonitor:
     def get_all_telemetries(self) -> Dict[str, EdgeNodeTelemetry]:
         with self._lock:
             return {k: v for k, v in self.nodes_telemetry.items()}
+
+    def reset_runtime_state(self):
+        with self._lock:
+            self._injected_faults.clear()
+            self.timeout_detected_at.clear()
+            self._history.clear()
+            now = time.time()
+            for nid, telem in self.nodes_telemetry.items():
+                telem.injected_fault = None
+                telem.consecutive_failures = 0
+                telem.queue_length = 0
+                telem.active_tasks = 0
+                telem.cpu_trend = 0.0
+                telem.ram_trend = 0.0
+                telem.is_available = True
+                telem.last_heartbeat = now
+                self._history[nid] = [telem]

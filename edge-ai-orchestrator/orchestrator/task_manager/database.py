@@ -25,7 +25,9 @@ class OrchestratorDatabase:
         self._init_schema()
 
     def _get_conn(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.db_path, check_same_thread=False)
+        conn = sqlite3.connect(self.db_path, timeout=15.0, check_same_thread=False)
+        conn.execute("PRAGMA synchronous=NORMAL")
+        conn.execute("PRAGMA busy_timeout=5000")
         conn.row_factory = sqlite3.Row
         return conn
 
@@ -89,6 +91,12 @@ class OrchestratorDatabase:
         with self._lock:
             conn = self._get_conn()
             try:
+                task_payload = task.to_dict()
+                input_meta = task_payload.get("input_data_meta")
+                if isinstance(input_meta, dict) and "image_base64" in input_meta:
+                    input_meta = dict(input_meta)
+                    input_meta.pop("image_base64", None)
+                    task_payload["input_data_meta"] = input_meta
                 conn.execute("""
                     INSERT OR REPLACE INTO tasks (
                         task_id, status, model_id, assigned_node_id,
@@ -113,7 +121,7 @@ class OrchestratorDatabase:
                     1 if task.sla_violated else 0,
                     task.created_at,
                     task.completed_at,
-                    json.dumps(task.to_dict())
+                    json.dumps(task_payload)
                 ))
                 conn.commit()
             finally:
@@ -178,5 +186,16 @@ class OrchestratorDatabase:
                 d_cnt = conn.execute("SELECT COUNT(*) FROM decisions").fetchone()[0]
                 n_cnt = conn.execute("SELECT COUNT(*) FROM node_telemetry").fetchone()[0]
                 return {"tasks": t_cnt, "decisions": d_cnt, "nodes": n_cnt}
+            finally:
+                conn.close()
+
+    def clear_all(self):
+        with self._lock:
+            conn = self._get_conn()
+            try:
+                conn.execute("DELETE FROM tasks")
+                conn.execute("DELETE FROM decisions")
+                conn.execute("DELETE FROM node_telemetry")
+                conn.commit()
             finally:
                 conn.close()

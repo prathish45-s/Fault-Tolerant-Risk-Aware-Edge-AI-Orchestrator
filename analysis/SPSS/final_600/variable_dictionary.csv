@@ -1,0 +1,56 @@
+variable_name,spss_format,type,role,missing_rule,description
+paired_block_id,A24,string,case_identifier,never missing,Matched scenario/seed experimental block ID
+seed,F8.0,integer,blocking_factor,never missing,Reproducible random seed controlling workload and algorithm order
+scenario,A8,string,between_block_factor,never missing,Experimental fault scenario (S1-S5)
+mean_latency_ms_ROUND_ROBIN,F12.3,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Mean end-to-end task latency (ms) under ROUND_ROBIN
+mean_latency_ms_LEAST_LOADED,F12.3,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Mean end-to-end task latency (ms) under LEAST_LOADED
+mean_latency_ms_FIXED_THRESHOLD,F12.3,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Mean end-to-end task latency (ms) under FIXED_THRESHOLD
+mean_latency_ms_PROPOSED_RISK_AWARE,F12.3,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Mean end-to-end task latency (ms) under PROPOSED_RISK_AWARE
+median_latency_ms_ROUND_ROBIN,F12.3,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Median end-to-end task latency (ms) under ROUND_ROBIN
+median_latency_ms_LEAST_LOADED,F12.3,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Median end-to-end task latency (ms) under LEAST_LOADED
+median_latency_ms_FIXED_THRESHOLD,F12.3,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Median end-to-end task latency (ms) under FIXED_THRESHOLD
+median_latency_ms_PROPOSED_RISK_AWARE,F12.3,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Median end-to-end task latency (ms) under PROPOSED_RISK_AWARE
+p95_latency_ms_ROUND_ROBIN,F12.3,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,95th percentile end-to-end task latency (ms) under ROUND_ROBIN
+p95_latency_ms_LEAST_LOADED,F12.3,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,95th percentile end-to-end task latency (ms) under LEAST_LOADED
+p95_latency_ms_FIXED_THRESHOLD,F12.3,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,95th percentile end-to-end task latency (ms) under FIXED_THRESHOLD
+p95_latency_ms_PROPOSED_RISK_AWARE,F12.3,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,95th percentile end-to-end task latency (ms) under PROPOSED_RISK_AWARE
+throughput_tasks_per_sec_ROUND_ROBIN,F12.4,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Completed tasks divided by run wall-clock duration (tasks/s) under ROUND_ROBIN
+throughput_tasks_per_sec_LEAST_LOADED,F12.4,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Completed tasks divided by run wall-clock duration (tasks/s) under LEAST_LOADED
+throughput_tasks_per_sec_FIXED_THRESHOLD,F12.4,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Completed tasks divided by run wall-clock duration (tasks/s) under FIXED_THRESHOLD
+throughput_tasks_per_sec_PROPOSED_RISK_AWARE,F12.4,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Completed tasks divided by run wall-clock duration (tasks/s) under PROPOSED_RISK_AWARE
+completion_rate_pct_ROUND_ROBIN,F8.2,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Percentage of submitted tasks completed under ROUND_ROBIN
+completion_rate_pct_LEAST_LOADED,F8.2,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Percentage of submitted tasks completed under LEAST_LOADED
+completion_rate_pct_FIXED_THRESHOLD,F8.2,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Percentage of submitted tasks completed under FIXED_THRESHOLD
+completion_rate_pct_PROPOSED_RISK_AWARE,F8.2,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Percentage of submitted tasks completed under PROPOSED_RISK_AWARE
+sla_violation_rate_pct_ROUND_ROBIN,F8.2,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Percentage of submitted tasks violating e2e deadline or failing under ROUND_ROBIN
+sla_violation_rate_pct_LEAST_LOADED,F8.2,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Percentage of submitted tasks violating e2e deadline or failing under LEAST_LOADED
+sla_violation_rate_pct_FIXED_THRESHOLD,F8.2,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Percentage of submitted tasks violating e2e deadline or failing under FIXED_THRESHOLD
+sla_violation_rate_pct_PROPOSED_RISK_AWARE,F8.2,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Percentage of submitted tasks violating e2e deadline or failing under PROPOSED_RISK_AWARE
+recovery_time_ms_ROUND_ROBIN,F12.3,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Arithmetic mean fault-to-restoration duration across successful recoveries (ms); missing if none under ROUND_ROBIN
+recovery_time_ms_LEAST_LOADED,F12.3,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Arithmetic mean fault-to-restoration duration across successful recoveries (ms); missing if none under LEAST_LOADED
+recovery_time_ms_FIXED_THRESHOLD,F12.3,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Arithmetic mean fault-to-restoration duration across successful recoveries (ms); missing if none under FIXED_THRESHOLD
+recovery_time_ms_PROPOSED_RISK_AWARE,F12.3,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Arithmetic mean fault-to-restoration duration across successful recoveries (ms); missing if none under PROPOSED_RISK_AWARE
+recovery_success_rate_pct_ROUND_ROBIN,F8.2,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Successful recoveries divided by recovery attempts (%); missing if 0 attempts under ROUND_ROBIN
+recovery_success_rate_pct_LEAST_LOADED,F8.2,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Successful recoveries divided by recovery attempts (%); missing if 0 attempts under LEAST_LOADED
+recovery_success_rate_pct_FIXED_THRESHOLD,F8.2,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Successful recoveries divided by recovery attempts (%); missing if 0 attempts under FIXED_THRESHOLD
+recovery_success_rate_pct_PROPOSED_RISK_AWARE,F8.2,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Successful recoveries divided by recovery attempts (%); missing if 0 attempts under PROPOSED_RISK_AWARE
+cpu_utilization_pct_ROUND_ROBIN,F8.2,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Mean active edge container cgroup CPU utilization (%) under ROUND_ROBIN
+cpu_utilization_pct_LEAST_LOADED,F8.2,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Mean active edge container cgroup CPU utilization (%) under LEAST_LOADED
+cpu_utilization_pct_FIXED_THRESHOLD,F8.2,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Mean active edge container cgroup CPU utilization (%) under FIXED_THRESHOLD
+cpu_utilization_pct_PROPOSED_RISK_AWARE,F8.2,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Mean active edge container cgroup CPU utilization (%) under PROPOSED_RISK_AWARE
+memory_usage_mb_ROUND_ROBIN,F12.2,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Mean active edge container cgroup memory usage (MiB) under ROUND_ROBIN
+memory_usage_mb_LEAST_LOADED,F12.2,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Mean active edge container cgroup memory usage (MiB) under LEAST_LOADED
+memory_usage_mb_FIXED_THRESHOLD,F12.2,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Mean active edge container cgroup memory usage (MiB) under FIXED_THRESHOLD
+memory_usage_mb_PROPOSED_RISK_AWARE,F12.2,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Mean active edge container cgroup memory usage (MiB) under PROPOSED_RISK_AWARE
+replication_overhead_ms_ROUND_ROBIN,F12.3,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Sum of redundant unaccepted REPLICATE execution time (ms); missing if no REPLICATE under ROUND_ROBIN
+replication_overhead_ms_LEAST_LOADED,F12.3,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Sum of redundant unaccepted REPLICATE execution time (ms); missing if no REPLICATE under LEAST_LOADED
+replication_overhead_ms_FIXED_THRESHOLD,F12.3,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Sum of redundant unaccepted REPLICATE execution time (ms); missing if no REPLICATE under FIXED_THRESHOLD
+replication_overhead_ms_PROPOSED_RISK_AWARE,F12.3,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Sum of redundant unaccepted REPLICATE execution time (ms); missing if no REPLICATE under PROPOSED_RISK_AWARE
+mean_accuracy_pct_ROUND_ROBIN,F8.2,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Mean ground-truth top-1 match accuracy across accepted inferences (%) under ROUND_ROBIN
+mean_accuracy_pct_LEAST_LOADED,F8.2,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Mean ground-truth top-1 match accuracy across accepted inferences (%) under LEAST_LOADED
+mean_accuracy_pct_FIXED_THRESHOLD,F8.2,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Mean ground-truth top-1 match accuracy across accepted inferences (%) under FIXED_THRESHOLD
+mean_accuracy_pct_PROPOSED_RISK_AWARE,F8.2,real,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Mean ground-truth top-1 match accuracy across accepted inferences (%) under PROPOSED_RISK_AWARE
+actual_inference_count_ROUND_ROBIN,F8.0,integer,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Count of real PyTorch neural network inferences executed under ROUND_ROBIN
+actual_inference_count_LEAST_LOADED,F8.0,integer,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Count of real PyTorch neural network inferences executed under LEAST_LOADED
+actual_inference_count_FIXED_THRESHOLD,F8.0,integer,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Count of real PyTorch neural network inferences executed under FIXED_THRESHOLD
+actual_inference_count_PROPOSED_RISK_AWARE,F8.0,integer,within_subject_outcome,system-missing (empty cell) when not applicable/unmeasured,Count of real PyTorch neural network inferences executed under PROPOSED_RISK_AWARE

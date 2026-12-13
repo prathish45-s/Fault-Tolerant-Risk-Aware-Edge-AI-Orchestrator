@@ -51,12 +51,14 @@ class OrchestratorService:
             risk_engine=self.risk_engine
         )
         self.task_manager = TaskManager(max_retries=3)
-        self.node_monitor = NodeMonitor(heartbeat_timeout_seconds=6.0)
+        heartbeat_timeout = float(os.getenv("HEARTBEAT_TIMEOUT_SECONDS", "6.0"))
+        self.node_monitor = NodeMonitor(heartbeat_timeout_seconds=heartbeat_timeout)
         self.recovery_coordinator = RecoveryCoordinator(
             task_manager=self.task_manager,
             node_monitor=self.node_monitor,
             decision_engine=self.decision_engine,
-            risk_engine=self.risk_engine
+            risk_engine=self.risk_engine,
+            execution_timeout_seconds=float(os.getenv("EXECUTION_TIMEOUT_SECONDS", "12.0")),
         )
         self.node_tiers: Dict[str, str] = {
             "edge-node-1": "low",
@@ -75,7 +77,28 @@ class OrchestratorService:
         self.fault_events: Dict[str, Dict[str, Any]] = {}
         self._event_lock = threading.Lock()
         self._dispatched_nodes: Dict[str, set] = {}
+        self._dispatched_epochs: Dict[str, Tuple[Tuple[int, int], set]] = {}
+        self._last_telemetry_persist: Dict[str, float] = {}
+        self.reset_token: str = uuid.uuid4().hex[:12]
         # Nodes become visible only after live agent registration.
+
+    def reset_runtime_state(self, reset_db: bool = True):
+        with self._event_lock:
+            self.task_manager.reset()
+            self.execution_attempts.clear()
+            self.recovery_events.clear()
+            self.action_events.clear()
+            self.fault_events.clear()
+            self._dispatched_nodes.clear()
+            self._dispatched_epochs.clear()
+            self._last_telemetry_persist.clear()
+            self.node_monitor.reset_runtime_state()
+            rr = self.schedulers.get(SchedulingAlgorithm.ROUND_ROBIN)
+            if rr is not None and hasattr(rr, "reset"):
+                rr.reset()
+            self.reset_token = uuid.uuid4().hex[:12]
+        if reset_db:
+            self.db.clear_all()
 
     def _init_default_nodes(self):
         n1 = EdgeNodeTelemetry(
@@ -128,8 +151,16 @@ class OrchestratorService:
         task: InferenceTask,
         algorithm: SchedulingAlgorithm = SchedulingAlgorithm.PROPOSED_RISK_AWARE
     ) -> Tuple[InferenceTask, OrchestratorDecision]:
+        from dataclasses import replace as dc_replace
+
+        task.algorithm = algorithm
         self.task_manager.submit_task(task)
-        telemetries = self.node_monitor.get_all_telemetries()
+        raw_telemetries = self.node_monitor.get_all_telemetries()
+        pending_counts = self.task_manager.count_pending_by_node()
+        telemetries = {
+            nid: dc_replace(telem, queue_length=max(telem.queue_length, pending_counts.get(nid, 0)))
+            for nid, telem in raw_telemetries.items()
+        }
 
         if algorithm == SchedulingAlgorithm.PROPOSED_RISK_AWARE:
             decision = self.decision_engine.decide(
@@ -253,10 +284,11 @@ if HAS_FASTAPI:
     def _recovery_loop():
         while not _recovery_stop.wait(float(os.getenv("RECOVERY_SWEEP_INTERVAL_SECONDS", "2"))):
             try:
+                sweep_started_at = time.time()
                 decisions = orchestrator_service.recovery_coordinator.check_and_recover(
-                    orchestrator_service.node_tiers
+                    orchestrator_service.node_tiers,
+                    schedulers=orchestrator_service.schedulers,
                 )
-                detected_at = time.time()
                 for decision in decisions:
                     orchestrator_service.db.save_decision(decision)
                     with orchestrator_service._event_lock:
@@ -277,20 +309,23 @@ if HAS_FASTAPI:
                             "reason": decision.rationale,
                             "decision_time": decision.timestamp,
                         })
-                    task = orchestrator_service.task_manager.get_task(decision.task_id)
                     fault = orchestrator_service.fault_events.get(
                         decision.source_node_id or ""
                     )
+                    raw_detection = orchestrator_service.node_monitor.timeout_detected_at.get(
+                        decision.source_node_id or "", sweep_started_at
+                    )
+                    detection_time = min(raw_detection, decision.timestamp)
+                    fault_time = fault.get("fault_time") if fault else None
+                    if fault_time is not None and detection_time < fault_time:
+                        detection_time = fault_time
                     event = {
+                        "recovery_event_id": decision.decision_id or f"rec-{uuid.uuid4().hex[:12]}",
                         "task_id": decision.task_id,
                         "source_node_id": decision.source_node_id,
                         "target_node_id": decision.target_node_id,
-                        "fault_time": fault.get("fault_time") if fault else None,
-                        "detection_time": (
-                            orchestrator_service.node_monitor.timeout_detected_at.get(
-                                decision.source_node_id, detected_at
-                            )
-                        ),
+                        "fault_time": fault_time,
+                        "detection_time": detection_time,
                         "decision_time": decision.timestamp,
                         "recovery_execution_start": None,
                         "first_valid_result_time": None,
@@ -352,7 +387,15 @@ if HAS_FASTAPI:
                 cloud_worker = node
             else:
                 nodes.append(node)
-        tasks = [task.to_dict() for task in orchestrator_service.task_manager.list_tasks()]
+        tasks = []
+        for task in orchestrator_service.task_manager.list_tasks():
+            td = task.to_dict()
+            meta = td.get("input_data_meta")
+            if isinstance(meta, dict) and "image_base64" in meta:
+                meta = dict(meta)
+                meta.pop("image_base64", None)
+                td["input_data_meta"] = meta
+            tasks.append(td)
         decisions = [decision.to_dict() for decision in orchestrator_service.task_manager.get_decision_history()]
         return {
             "nodes": _camelize(nodes),
@@ -402,20 +445,29 @@ if HAS_FASTAPI:
         orchestrator_service.node_monitor.record_heartbeat(telemetry)
         if telemetry.tier == "cloud" or telemetry.node_id == "cloud-worker-1":
             orchestrator_service.node_monitor.cloud_worker = telemetry
-        orchestrator_service.db.save_telemetry(telemetry)
+        now_mono = time.monotonic()
+        last_saved = orchestrator_service._last_telemetry_persist.get(node_id, 0.0)
+        if now_mono - last_saved >= 2.0:
+            orchestrator_service._last_telemetry_persist[node_id] = now_mono
+            orchestrator_service.db.save_telemetry(telemetry)
 
         dispatched = []
-        for task in orchestrator_service.task_manager.list_tasks(
-            None
-        ):
-            eligible_nodes = set(task.target_replicas) if task.replicated else {task.assigned_node_id}
-            if (
-                node_id in eligible_nodes
-                and task.status not in (TaskStatus.FAILED, TaskStatus.DROPPED)
-            ):
-                dispatched_nodes = orchestrator_service._dispatched_nodes.setdefault(
-                    task.task_id, set()
+        with orchestrator_service._event_lock:
+            for task in orchestrator_service.task_manager.list_tasks(None):
+                if task.status not in (TaskStatus.SCHEDULED, TaskStatus.RUNNING):
+                    continue
+                if task.status == TaskStatus.RUNNING and not task.replicated:
+                    continue
+                eligible_nodes = set(task.target_replicas) if task.replicated else {task.assigned_node_id}
+                if node_id not in eligible_nodes:
+                    continue
+                epoch = (task.retry_count, task.migration_count)
+                prev_epoch, dispatched_nodes = orchestrator_service._dispatched_epochs.get(
+                    task.task_id, (None, set())
                 )
+                if prev_epoch != epoch:
+                    dispatched_nodes = set()
+                    orchestrator_service._dispatched_epochs[task.task_id] = (epoch, dispatched_nodes)
                 if node_id in dispatched_nodes:
                     continue
                 attempt_id = f"attempt-{uuid.uuid4().hex}"
@@ -442,8 +494,7 @@ if HAS_FASTAPI:
                     "model_loading_time_ms": None,
                     "device_type": None,
                 }
-                with orchestrator_service._event_lock:
-                    orchestrator_service.execution_attempts.append(attempt)
+                orchestrator_service.execution_attempts.append(attempt)
                 dispatched.append({
                     "task_id": task.task_id,
                     "execution_attempt_id": attempt_id,
@@ -458,7 +509,7 @@ if HAS_FASTAPI:
                         TaskStatus.RUNNING,
                         assigned_node_id=node_id
                     )
-        return {"ok": True, "tasks": dispatched}
+        return {"ok": True, "tasks": dispatched, "reset_token": orchestrator_service.reset_token}
 
     @app.post("/tasks/start")
     def task_attempt_started(payload: Dict[str, Any]):
@@ -544,28 +595,43 @@ if HAS_FASTAPI:
             energy_joules=float(payload["energy_consumed_joules"]) if payload.get("energy_consumed_joules") is not None else None
         )
         if attempt:
-            attempt["accepted"] = accepted
-            attempt["reason"] = reason
-            attempt["predicted_label"] = payload.get("predicted_label")
-            attempt["confidence_score"] = payload.get("confidence_score")
-            attempt["result_received_at"] = time.time()
-            if accepted:
-                pending_events = [
-                    event for event in reversed(orchestrator_service.recovery_events)
-                    if event["task_id"] == task_id
-                    and event["first_valid_result_time"] is None
-                ]
-                event = next(
-                    (item for item in pending_events if item["fault_time"] is not None),
-                    pending_events[0] if pending_events else None,
-                )
-                if event is not None and event["fault_time"] is not None:
-                    event["first_valid_result_time"] = attempt["result_received_at"]
-                    event["recovery_execution_start"] = attempt.get("started_at")
-                    event["success"] = True
-                    event["recovery_time_ms"] = (
-                        event["first_valid_result_time"] - event["fault_time"]
-                    ) * 1000.0
+            with orchestrator_service._event_lock:
+                attempt["accepted"] = accepted
+                attempt["reason"] = reason
+                attempt["predicted_label"] = payload.get("predicted_label")
+                attempt["confidence_score"] = payload.get("confidence_score")
+                attempt["result_received_at"] = time.time()
+                if accepted:
+                    pending_events = [
+                        event for event in reversed(orchestrator_service.recovery_events)
+                        if event["task_id"] == task_id
+                        and event["first_valid_result_time"] is None
+                    ]
+                    event = next(
+                        (
+                            item for item in pending_events
+                            if item.get("target_node_id") == attempt.get("node_id")
+                            and item.get("fault_time") is not None
+                        ),
+                        next(
+                            (
+                                item for item in pending_events
+                                if item.get("target_node_id") == attempt.get("node_id")
+                            ),
+                            next(
+                                (item for item in pending_events if item.get("fault_time") is not None),
+                                pending_events[0] if pending_events else None,
+                            ),
+                        ),
+                    )
+                    if event is not None:
+                        event["first_valid_result_time"] = attempt["result_received_at"]
+                        event["recovery_execution_start"] = attempt.get("started_at")
+                        event["success"] = True
+                        if event.get("fault_time") is not None:
+                            event["recovery_time_ms"] = (
+                                event["first_valid_result_time"] - event["fault_time"]
+                            ) * 1000.0
         if task:
             orchestrator_service.db.save_task(task)
         return {"accepted": accepted, "task": task.to_dict() if task else None, "reason": reason}
@@ -574,39 +640,70 @@ if HAS_FASTAPI:
     def submit_task_failure(payload: Dict[str, Any]):
         task_id = payload.get("task_id")
         failed_node_id = payload.get("node_id", "unknown")
+        attempt_id = payload.get("execution_attempt_id")
         failed_at = time.time()
+        reason = payload.get("reason", "Inference execution failure")
+        with orchestrator_service._event_lock:
+            if attempt_id:
+                attempt = next(
+                    (
+                        item for item in orchestrator_service.execution_attempts
+                        if item["execution_attempt_id"] == attempt_id
+                    ),
+                    None,
+                )
+                if attempt:
+                    attempt["completed_at"] = failed_at
+                    attempt["result_received_at"] = failed_at
+                    attempt["accepted"] = False
+                    attempt["reason"] = reason
         can_retry, task = orchestrator_service.task_manager.record_failure_and_retry(
             task_id,
             failed_node_id,
-            payload.get("reason", "Inference execution failure")
+            reason
         )
         if can_retry and task:
-            decision = orchestrator_service.decision_engine.decide(
-                task=task,
-                telemetries=orchestrator_service.node_monitor.get_all_telemetries(),
-                cloud_worker=orchestrator_service.node_monitor.cloud_worker,
-                node_tiers=orchestrator_service.node_tiers
-            )
+            telemetries = orchestrator_service.node_monitor.get_all_telemetries()
+            if task.algorithm == SchedulingAlgorithm.PROPOSED_RISK_AWARE:
+                decision = orchestrator_service.decision_engine.decide(
+                    task=task,
+                    telemetries=telemetries,
+                    cloud_worker=orchestrator_service.node_monitor.cloud_worker,
+                    node_tiers=orchestrator_service.node_tiers
+                )
+            else:
+                scheduler = orchestrator_service.schedulers.get(
+                    task.algorithm, orchestrator_service.schedulers[SchedulingAlgorithm.ROUND_ROBIN]
+                )
+                decision = scheduler.schedule(
+                    task, telemetries, orchestrator_service.node_tiers, orchestrator_service.model_registry
+                )
+                decision.source_node_id = failed_node_id
+                if decision.action == RecoveryAction.KEEP and decision.target_node_id != failed_node_id:
+                    decision.action = RecoveryAction.MIGRATE
             orchestrator_service.task_manager.record_decision(decision)
             task.status = TaskStatus.SCHEDULED
             task.assigned_node_id = decision.target_node_id
             task.model_id = decision.selected_model_id
+            task.started_at = None
             task.scheduled_at = time.time()
             orchestrator_service.db.save_decision(decision)
-            orchestrator_service.recovery_events.append({
-                "task_id": task_id,
-                "source_node_id": failed_node_id,
-                "target_node_id": decision.target_node_id,
-                "fault_time": failed_at,
-                "detection_time": failed_at,
-                "decision_time": decision.timestamp,
-                "recovery_execution_start": None,
-                "first_valid_result_time": None,
-                "recovery_action": decision.action.value,
-                "success": False,
-                "recovery_time_ms": None,
-                "decision_id": decision.decision_id,
-            })
+            with orchestrator_service._event_lock:
+                orchestrator_service.recovery_events.append({
+                    "recovery_event_id": decision.decision_id or f"rec-{uuid.uuid4().hex[:12]}",
+                    "task_id": task_id,
+                    "source_node_id": failed_node_id,
+                    "target_node_id": decision.target_node_id,
+                    "fault_time": failed_at,
+                    "detection_time": failed_at,
+                    "decision_time": decision.timestamp,
+                    "recovery_execution_start": None,
+                    "first_valid_result_time": None,
+                    "recovery_action": decision.action.value,
+                    "success": False,
+                    "recovery_time_ms": None,
+                    "decision_id": decision.decision_id,
+                })
         if task:
             orchestrator_service.db.save_task(task)
         return {"can_retry": can_retry, "task": task.to_dict() if task else None}
@@ -756,6 +853,12 @@ if HAS_FASTAPI:
         for decision in decisions:
             orchestrator_service.db.save_decision(decision)
         return {"decisions": [decision.to_dict() for decision in decisions]}
+
+    @app.post("/admin/reset")
+    def reset_orchestrator(payload: Optional[Dict[str, Any]] = None):
+        reset_db = True if payload is None else bool(payload.get("reset_db", True))
+        orchestrator_service.reset_runtime_state(reset_db=reset_db)
+        return {"reset": True, "reset_token": orchestrator_service.reset_token}
 
     @app.get("/events")
     def get_events():

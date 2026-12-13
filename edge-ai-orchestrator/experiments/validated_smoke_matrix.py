@@ -226,9 +226,17 @@ def run_matrix(base_url, output_dir, seed, tasks_per_run, scenarios=None,
                     attempts = attempts_by_task.get(task_id, [])
                     if task["status"] == "COMPLETED" and not attempts:
                         raise AssertionError(f"Completed task {task_id} has no execution attempt")
+                    if task["status"] == "COMPLETED":
+                        accepted_actual_attempts = [
+                            attempt for attempt in attempts
+                            if attempt.get("accepted") is True
+                            and attempt.get("inference_source") == "actual_neural_network"
+                        ]
+                        if not accepted_actual_attempts:
+                            raise AssertionError(
+                                f"Completed task {task_id} has no accepted actual-inference attempt"
+                            )
                     for attempt in attempts:
-                        if task["status"] == "COMPLETED" and attempt.get("inference_source") != "actual_neural_network":
-                            raise AssertionError(f"Task {task_id} did not execute real inference")
                         task_rows.append({
                             "run_id": run_id,
                             "task_id": task_id,
@@ -434,12 +442,16 @@ def validate_csv_integrity(output_dir, seed, tasks_per_run, scenarios=None):
     for row in tasks:
         assert row["run_id"] in by_run
         assert row["execution_attempt_id"]
-        assert row["attempt_status"] == "COMPLETED"
-        assert row["started_at"] and row["completed_at"]
-        assert row["ground_truth_label"] and row["predicted_label"]
-        assert float(row["created_at"]) <= float(row["dispatched_at"])
-        assert float(row["dispatched_at"]) <= float(row["started_at"])
-        assert float(row["started_at"]) <= float(row["completed_at"])
+        assert row["attempt_status"] in {"COMPLETED", "INTERRUPTED", "NOT_STARTED"}
+        if row["dispatched_at"]:
+            assert float(row["created_at"]) <= float(row["dispatched_at"])
+        if row["attempt_status"] in {"COMPLETED", "INTERRUPTED"}:
+            assert row["started_at"]
+            if row["dispatched_at"]:
+                assert float(row["dispatched_at"]) <= float(row["started_at"])
+        if row["attempt_status"] == "COMPLETED":
+            assert row["completed_at"]
+            assert float(row["started_at"]) <= float(row["completed_at"])
     for row in recoveries:
         assert row["run_id"] in by_run
         assert row["task_id"] in task_ids
@@ -475,7 +487,7 @@ def validate_csv_integrity(output_dir, seed, tasks_per_run, scenarios=None):
         accepted_accuracy = [
             float(row["accuracy_result"])
             for row in run_tasks
-            if row["result_accepted"] == "True" and row["accuracy_result"]
+            if row["result_accepted"] == "True" and row["accuracy_result"] != ""
         ]
         successful_recoveries = [
             row for row in run_recoveries if row["success"] == "True"

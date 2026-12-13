@@ -1,0 +1,46 @@
+{
+  "created_at_utc": "2026-12-13T07:56:28.355695+00:00",
+  "status": "PASS",
+  "run_count": 40,
+  "expected_run_count": 40,
+  "matched_blocks": 10,
+  "scenarios_covered": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5"
+  ],
+  "algorithms_covered": [
+    "FIXED_THRESHOLD",
+    "LEAST_LOADED",
+    "PROPOSED_RISK_AWARE",
+    "ROUND_ROBIN"
+  ],
+  "total_logical_tasks": 480,
+  "total_task_attempt_rows": 480,
+  "total_actual_inferences": 480,
+  "total_completed_tasks": 480,
+  "total_failed_tasks": 0,
+  "total_recovery_events": 15,
+  "successful_recovery_events": 15,
+  "s5_runs_with_recovery_events": 8,
+  "null_preservation_counts": {
+    "recovery_time_ms_null_rows": 32,
+    "recovery_success_rate_pct_null_rows": 32,
+    "replication_overhead_ms_null_rows": 40,
+    "energy_joules_null_rows": 40
+  },
+  "checks": [
+    "run_count_exact",
+    "unique_run_ids",
+    "complete_matched_blocks",
+    "unique_execution_attempt_ids",
+    "unique_recovery_event_ids",
+    "timestamp_monotonicity",
+    "actual_neural_network_inference_verified",
+    "failed_tasks_and_attempts_retained",
+    "missing_values_preserved_as_null",
+    "metric_reconciliation_exact"
+  ]
+}

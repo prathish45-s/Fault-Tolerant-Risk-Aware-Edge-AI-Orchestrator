@@ -36,6 +36,9 @@ class RoundRobinScheduler(BaseScheduler):
         super().__init__(SchedulingAlgorithm.ROUND_ROBIN)
         self._counter = 0
 
+    def reset(self):
+        self._counter = 0
+
     def schedule(
         self,
         task: InferenceTask,
@@ -43,10 +46,10 @@ class RoundRobinScheduler(BaseScheduler):
         node_tiers: Dict[str, str],
         model_registry: ModelRegistry
     ) -> OrchestratorDecision:
-        nodes = [
+        nodes = sorted(
             nid for nid, t in telemetries.items()
             if nid in node_tiers and t.is_available
-        ]
+        )
         if not nodes:
             # Fallback if no available nodes
             return OrchestratorDecision(
@@ -92,8 +95,8 @@ class LeastLoadedScheduler(BaseScheduler):
                 rationale="LeastLoaded: No available edge nodes."
             )
 
-        # Sort by active queue length, then by CPU utilization
-        available_nodes.sort(key=lambda nid: (telemetries[nid].queue_length, telemetries[nid].cpu_percent))
+        # Sort by active queue length, then by CPU utilization, then node_id
+        available_nodes.sort(key=lambda nid: (telemetries[nid].queue_length, telemetries[nid].cpu_percent, nid))
         selected_node = available_nodes[0]
         telem = telemetries[selected_node]
 
@@ -118,8 +121,9 @@ class FixedThresholdScheduler(BaseScheduler):
         node_tiers: Dict[str, str],
         model_registry: ModelRegistry
     ) -> OrchestratorDecision:
-        for nid, telem in telemetries.items():
-            if nid not in node_tiers or not telem.is_available:
+        for nid in sorted(node_tiers):
+            telem = telemetries.get(nid)
+            if telem is None or not telem.is_available:
                 continue
             if telem.cpu_percent < self.cpu_threshold and telem.queue_length < self.queue_threshold:
                 return OrchestratorDecision(
@@ -131,12 +135,12 @@ class FixedThresholdScheduler(BaseScheduler):
                 )
 
         # If all nodes exceed threshold, pick the one with lowest CPU
-        available = [
+        available = sorted(
             nid for nid, t in telemetries.items()
             if nid in node_tiers and t.is_available
-        ]
+        )
         if available:
-            available.sort(key=lambda nid: telemetries[nid].cpu_percent)
+            available.sort(key=lambda nid: (telemetries[nid].cpu_percent, nid))
             best = available[0]
             return OrchestratorDecision(
                 task_id=task.task_id,
