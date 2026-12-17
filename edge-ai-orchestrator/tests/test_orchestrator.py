@@ -52,6 +52,20 @@ class TestEdgeAIOrchestrator(unittest.TestCase):
     def tearDown(self):
         self._db_dir.cleanup()
 
+    def test_initial_placement_prefers_feasible_node_over_higher_utility(self):
+        engine = self.service.decision_engine
+        task = InferenceTask(task_id="placement", deadline_ms=500,
+                             min_accuracy_pct=50, model_id="mobilenet_v3_small")
+        nodes = {
+            name: EdgeNodeTelemetry(node_id=name, cpu_percent=cpu, ram_used_mb=0,
+                                    ram_total_mb=ram, ram_percent=0, network_latency_ms=delay)
+            for name, cpu, ram, delay in [
+                ("small", 1, 1, 1), ("late", 1, 2048, 501), ("fits", 45, 2048, 10)
+            ]
+        }
+        decision = engine.decide(task, nodes, node_tiers={n: "low" for n in nodes})
+        self.assertEqual(decision.target_node_id, "fits")
+
     def test_scenario_1_healthy_node_assignment(self):
         """
         Scenario 1:

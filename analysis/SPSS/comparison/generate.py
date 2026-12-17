@@ -132,6 +132,10 @@ for i, (title, key, axis, places, note) in enumerate(charts, 1):
     fig, ax = plt.subplots(figsize=(9, 5.2))
     fig.subplots_adjust(left=0.14, right=0.96, top=0.82, bottom=0.26)
     fig.text(0.5, 0.92, f"Fig. {i}   {title}", ha="center", weight="bold", fontsize=16)
+    direction = "Higher is better" if i == 5 else "Lower is better"
+    if i == 4:
+        direction += " when service quality is comparable"
+    fig.text(0.5, 0.855, direction, ha="center", weight="bold", color="#146352", fontsize=12)
     ax.set_ylabel(axis, weight="bold")
     ax.spines[["top", "right", "left"]].set_visible(False)
     ax.grid(axis="y", color="#d1d7de")

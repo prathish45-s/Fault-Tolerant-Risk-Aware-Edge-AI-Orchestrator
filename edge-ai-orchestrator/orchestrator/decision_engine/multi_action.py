@@ -269,18 +269,30 @@ class MultiActionDecisionEngine:
             )
 
         ranked = self._rank_nodes_for_task(task, available_nodes, telemetries, node_tiers, risk_assessments)
-        chosen_node = ranked[0]
-        chosen_tier = node_tiers.get(chosen_node, "low")
-        chosen_telem = telemetries[chosen_node]
-        
-        # Select best model on chosen node
-        avail_ram = max(0.0, chosen_telem.ram_total_mb - chosen_telem.ram_used_mb)
-        model = self.model_registry.select_best_model(
-            node_tier=chosen_tier,
-            available_ram_mb=avail_ram,
-            deadline_ms=task.deadline_ms - chosen_telem.network_latency_ms,
-            min_accuracy_pct=task.min_accuracy_pct
-        )
+        # Keep the risk ranking, but prefer a feasible placement to a best-effort one.
+        for chosen_node in ranked:
+            chosen_tier = node_tiers[chosen_node]
+            node = telemetries[chosen_node]
+            feasible = self.model_registry.find_feasible_models(
+                node_tier=chosen_tier,
+                available_ram_mb=max(0.0, node.ram_total_mb - node.ram_used_mb),
+                deadline_ms=task.deadline_ms - node.network_latency_ms,
+                min_accuracy_pct=task.min_accuracy_pct,
+            )
+            if feasible:
+                model = feasible[0]
+                break
+        else:
+            # Preserve the existing fallback when no edge model meets every constraint.
+            chosen_node = ranked[0]
+            chosen_tier = node_tiers[chosen_node]
+            node = telemetries[chosen_node]
+            model = self.model_registry.select_best_model(
+                node_tier=chosen_tier,
+                available_ram_mb=max(0.0, node.ram_total_mb - node.ram_used_mb),
+                deadline_ms=task.deadline_ms - node.network_latency_ms,
+                min_accuracy_pct=task.min_accuracy_pct,
+            )
         selected_model_id = model.id if model else task.model_id
 
         return OrchestratorDecision(
