@@ -144,7 +144,7 @@ From `edge-ai-orchestrator/experiments/results/final_600/experiment_metadata.jso
 
 ## 7. IBM SPSS Statistics 26 Execution Status & Results
 
-- **Execution Status**: **EXECUTED IN FULL** via IBM SPSS Statistics `26.0.0.0` (`108` syntax commands executed, `0` failures) on `analysis/SPSS/final_600/edge_ai_analysis.sps` reading `analysis/SPSS/final_600/edge_ai_spss_wide.csv` (`N = 150` matched blocks). Outputs saved in `.spv`, `.html`, and `.txt`.
+- **Execution Status**: **EXECUTED IN FULL** via IBM SPSS Statistics `26.0.0.0` (`108` syntax commands executed, `0` failures) on `analysis/archive/final_600/edge_ai_analysis.sps` reading `analysis/archive/final_600/edge_ai_spss_wide.csv` (`N = 150` matched blocks). Outputs saved in `.spv`, `.html`, and `.txt`.
 - **Normality Assessment (`Shapiro-Wilk`, `df = 150`)**:
   - `mean_latency_ms` (`W = 0.731..0.892`, all `p < .001`), `p95_latency_ms` (`W = 0.766..0.846`, all `p < .001`), `throughput_tasks_per_sec` (`W = 0.894..0.950`, all `p < .001`), and `sla_violation_rate_pct` (`W = 0.852..0.932`, all `p < .001`) reject strict normality due to multi-scenario skewness; hence both Greenhouse-Geisser corrected repeated-measures ANOVA and non-parametric Friedman tests are reported.
   - `recovery_time_ms` (`N = 21` complete S5 blocks): `ROUND_ROBIN` (`W = 0.952, p = .371`) and `LEAST_LOADED` (`W = 0.981, p = .937`) did not reject normality, whereas `FIXED_THRESHOLD` (`W = 0.732, p < .001`) and `PROPOSED_RISK_AWARE` (`W = 0.597, p < .001`) did.
@@ -184,11 +184,11 @@ Note on repository structure: all experiment datasets in this repository reside 
 - [integrity_validation.json](file:///D:/Project/Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator/edge-ai-orchestrator/experiments/results/final_600/integrity_validation.json) (`1,227` bytes, `"status": "PASS"`)
 - Checkpoints preserved in [completed_runs.jsonl](file:///D:/Project/Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator/edge-ai-orchestrator/experiments/results/final_600/checkpoints/completed_runs.jsonl) and [run_snapshots.jsonl](file:///D:/Project/Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator/edge-ai-orchestrator/experiments/results/final_600/checkpoints/run_snapshots.jsonl)
 
-### IBM SPSS Export & Statistical Outputs (`analysis/SPSS/final_600/`)
-- [edge_ai_spss_wide.csv](file:///D:/Project/Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator/analysis/SPSS/final_600/edge_ai_spss_wide.csv) (`150` matched scenario×seed rows, `55` columns, `95,054` bytes)
-- [edge_ai_analysis.sps](file:///D:/Project/Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator/analysis/SPSS/final_600/edge_ai_analysis.sps) (`25,339` bytes)
-- [variable_dictionary.csv](file:///D:/Project/Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator/analysis/SPSS/final_600/variable_dictionary.csv) (`55` variable definitions, `11,276` bytes)
-- [edge_ai_analysis_output.spv](file:///D:/Project/Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator/analysis/SPSS/final_600/edge_ai_analysis_output.spv) (`1,356,532` bytes — native IBM SPSS Viewer workbook with tables and plots)
+### IBM SPSS Export & Statistical Outputs (`analysis/archive/final_600/`)
+- [edge_ai_spss_wide.csv](file:///D:/Project/Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator/analysis/archive/final_600/edge_ai_spss_wide.csv) (`150` matched scenario×seed rows, `55` columns, `95,054` bytes)
+- [edge_ai_analysis.sps](file:///D:/Project/Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator/analysis/archive/final_600/edge_ai_analysis.sps) (`25,339` bytes)
+- [variable_dictionary.csv](file:///D:/Project/Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator/analysis/archive/final_600/variable_dictionary.csv) (`55` variable definitions, `11,276` bytes)
+- [edge_ai_analysis_output.spv](file:///D:/Project/Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator/analysis/archive/final_600/edge_ai_analysis_output.spv) (`1,356,532` bytes — native IBM SPSS Viewer workbook with tables and plots)
 
 ### Validation Gate Archive (`validation_40`)
 - [validation_40 integrity_validation.json](file:///D:/Project/Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator/edge-ai-orchestrator/experiments/results/validation_40/integrity_validation.json)

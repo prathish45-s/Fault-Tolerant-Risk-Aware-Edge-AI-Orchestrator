@@ -12,8 +12,8 @@ A fault-tolerant, risk-aware multi-action orchestrator for continuous PyTorch im
   - `experiments/` — Oxford-IIIT Pet training/evaluation (`oxford_pet_evaluation.py`) and matched multi-run benchmark harness (`experiment_framework.py`).
   - `experiments/results/final_600/` — Validated 600-run research dataset (`run_metrics_long.csv`, `task_events.csv`, `recovery_events.csv`, `experiment_metadata.json`, `integrity_validation.json`).
   - `experiments/results/validation_40/` — Validated 40-run pre-flight dataset.
-- `analysis/SPSS/final_600/` contains the converter, 150 matched rows covering all 600 runs, dictionary, syntax and Viewer output.
-- `analysis/SPSS/comparison/` compares the proposed scheduler with Least Loaded, the lowest-mean-latency baseline in final_600. Both have 30 runs per scenario across five scenarios. Open `six_graphs.spv` for static figures. To create editable plots, run `measured.sps` with the working directory set to the folder containing `measured.sav`. The syntax uses SPSS defaults. Run `python analysis/SPSS/comparison/generate.py` with pandas, matplotlib and pyreadstat to rebuild the CSV, SAV and Viewer figures.
+- `analysis/SPSS/final_200/` contains the 200-run historical subset (seeds 0–9), converter, wide CSV, dictionary and syntax. The former SPSS exports are in `analysis/archive/final_600/`.
+- `analysis/SPSS/comparison/` contains six charts with Proposed measurements and separate literature context. Run `python analysis/SPSS/comparison/generate.py` to regenerate from the historical subset. For new results use the Windows export command below.
 
 **Literature context.** Tuli, Casale and Jennings, *PreGAN+*, IEEE Transactions on Mobile Computing (2024), introduction and Fig. 11 discussion, report up to 7% shorter response time and 13.9% fewer migrations relative to their study baselines, and a 5.68% SLO violation rate on DeFog. These numbers are annotations only. The project did not run PreGAN+ on Oxford-IIIT Pet. No head-to-head performance claim follows from the two studies.
 - `src/` & `server.ts` — React/TypeScript + Express frontend dashboard.
@@ -47,7 +47,7 @@ The pilot runs all four project schedulers across five scenarios and seeds 0–9
 After validation the launcher prints the path to `local_runs/pilot_200_<timestamp>/comparison/six_graphs.spv`. Each run keeps its own comparison. The 600-run reference remains unchanged. The optional React dashboard can be unavailable without blocking the experiment.
 
 - The pilot folder contains the four-scheduler wide CSV and analysis syntax (50 matched blocks).
-- Its `comparison` subfolder contains the six static charts, `measured.csv`, `measured.sav` and `measured.sps`. These compare 50 Proposed runs with 50 Least Loaded runs. Set the SPSS working directory to this subfolder before running the syntax for editable charts.
+- Its `comparison` subfolder contains the six static charts, `measured.csv`, `measured.sav` and `measured.sps`. The comparison dataset contains 50 Proposed runs and one PreGAN+ literature summary with separate fields. Do not count it as a run. Set the SPSS working directory to this subfolder before running the syntax for editable charts.
 - The launcher installs missing graph packages in the active virtual environment. With system Python, install them using `python -m pip install pandas matplotlib pyreadstat`.
 
 To rebuild a completed pilot without starting Docker or repeating the benchmark, use PowerShell from the repository root and substitute your actual folder name.
@@ -132,7 +132,7 @@ The experiment framework (`edge-ai-orchestrator/experiments/experiment_framework
 - **S4**: Network degradation (`tc netem delay 350ms ± 50ms loss 3%` on `edge-node-1-low`)
 - **S5**: Sudden node failure (mid-run `docker stop -t 1` on the busiest active edge node)
 
-> **Important**: The committed reference dataset lives in `edge-ai-orchestrator/experiments/results/final_600/` and `analysis/SPSS/final_600/`. Pass a custom `--output-dir` when running your own experiments so historical reference data is not overwritten.
+> **Important**: The committed reference dataset lives in `edge-ai-orchestrator/experiments/results/final_600/` and `analysis/SPSS/final_200/`. Pass a custom `--output-dir` when running your own experiments so historical reference data is not overwritten.
 
 ### Step A — Run 40-Run Validation First (`5 scenarios × 2 seeds × 4 algorithms`)
 
@@ -148,34 +148,34 @@ python edge-ai-orchestrator/experiments/experiment_framework.py ^
 
 Confirm `integrity_validation.json` reports `"status": "PASS"`.
 
-### Step B — Run Full 600-Run Experiment (`5 scenarios × 30 seeds × 4 algorithms`)
+### Step B — Run 200 experiments (`5 scenarios × 10 seeds × 4 algorithms`)
 
 ```bash
 python edge-ai-orchestrator/experiments/experiment_framework.py ^
-  --mode full600 ^
+  --mode pilot200 ^
   --tasks 12 ^
-  --output-dir edge-ai-orchestrator/experiments/results/my_final_600
+  --output-dir edge-ai-orchestrator/experiments/results/my_final_200
 ```
 
 - **Incremental Checkpoints & Resume**: Progress flushes after every run to `<output-dir>/checkpoints/completed_runs.jsonl`. If interrupted, re-run the exact same command *without* `--no-resume` to continue from the last completed run with zero duplicates.
 - **Custom Subsets**: Pass `--seeds 0 1 2` or adjust `--tasks 12` for faster smoke/ablation runs.
 - **Validate Existing Output**:
   ```bash
-  python edge-ai-orchestrator/experiments/experiment_framework.py --validate-only --mode full600 --tasks 12 --output-dir edge-ai-orchestrator/experiments/results/final_600
+  python edge-ai-orchestrator/experiments/experiment_framework.py --validate-only --mode pilot200 --tasks 12 --output-dir edge-ai-orchestrator/experiments/results/my_final_200
   ```
 
 ### Step C — Convert Long-Format CSV to IBM SPSS Wide Format & Syntax
 
 ```bash
-python analysis/SPSS/final_600/convert_to_wide.py ^
-  --long edge-ai-orchestrator/experiments/results/my_final_600/run_metrics_long.csv ^
-  --wide analysis/my_final_600/edge_ai_spss_wide.csv ^
-  --dict analysis/my_final_600/variable_dictionary.csv ^
-  --sps analysis/my_final_600/edge_ai_analysis.sps
+python analysis/SPSS/final_200/convert_to_wide.py ^
+  --long edge-ai-orchestrator/experiments/results/my_final_200/run_metrics_long.csv ^
+  --wide analysis/my_final_200/edge_ai_spss_wide.csv ^
+  --dict analysis/my_final_200/variable_dictionary.csv ^
+  --sps analysis/my_final_200/edge_ai_analysis.sps
 ```
 
 This generates:
-1. `edge_ai_spss_wide.csv` — 1 row per matched `(scenario, seed)` block (`150` rows × `55` columns for 30 seeds; missing values preserved as empty cells / `SYSMIS`, never zero-filled)
+1. `edge_ai_spss_wide.csv` — 1 row per matched `(scenario, seed)` block (`50` rows × `55` columns for 10 seeds; missing values preserved as empty cells / `SYSMIS`, never zero-filled)
 2. `variable_dictionary.csv` — SPSS formats, roles, and missingness rules
 3. `edge_ai_analysis.sps` — Descriptives, Shapiro-Wilk/Kolmogorov-Smirnov normality tests, Repeated-Measures ANOVA (`GLM /WSFACTOR` with Mauchly's sphericity, Greenhouse-Geisser correction, Bonferroni pairwise comparisons, `95% CI` profile/errorbar charts, boxplots), and Friedman non-parametric tests
 
@@ -190,7 +190,7 @@ This generates:
 
 ```python
 import spss
-out_dir = r"D:\Project\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\analysis\my_final_600"
+out_dir = r"D:\Project\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\analysis\my_final_200"
 spss.StartSPSS()
 spss.Submit(f"CD '{out_dir}'.")
 spss.Submit(f"OMS /DESTINATION FORMAT=SPV OUTFILE='{out_dir}\\edge_ai_analysis_output.spv'.")

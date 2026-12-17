@@ -1308,8 +1308,15 @@ def _export_from_records(records, output_dir, base_url, docker_exe, seeds, tasks
     return validation
 
 
+RUN_MODES = {
+    "validation40": (2, "validation_40"),
+    "pilot200": (10, "pilot_200"),
+    "full600": (30, "final_600"),
+}
+
+
 def run_experiment(
-    mode="validation40",
+    mode="pilot200",
     seeds=None,
     tasks_per_run=12,
     output_dir=None,
@@ -1322,12 +1329,12 @@ def run_experiment(
     base_url = (base_url or os.getenv("ORCHESTRATOR_URL", "http://127.0.0.1:8000")).rstrip("/")
     docker_exe = docker_exe or _default_docker_exe()
     if seeds is None:
-        seed_values = list(range(30)) if mode == "full600" else [0, 1]
+        seed_values = list(range(RUN_MODES[mode][0]))
     else:
         seed_values = list(seeds)
 
     if output_dir is None:
-        folder = "final_600" if mode == "full600" else "validation_40"
+        folder = RUN_MODES[mode][1]
         output_dir = os.path.join(PROJECT_ROOT, "experiments", "results", folder)
     os.makedirs(output_dir, exist_ok=True)
     ckpt_dir = os.path.join(output_dir, "checkpoints")
@@ -1418,7 +1425,7 @@ def run_experiment(
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=("validation40", "full600"), default="validation40")
+    parser.add_argument("--mode", choices=tuple(RUN_MODES), default="pilot200")
     parser.add_argument("--tasks", type=int, default=12)
     parser.add_argument("--seeds", type=int, nargs="*", default=None)
     parser.add_argument("--output-dir", default=None)
@@ -1435,10 +1442,10 @@ def main():
     args = parser.parse_args()
 
     if args.validate_only:
-        seeds = args.seeds or (list(range(30)) if args.mode == "full600" else [0, 1])
+        seeds = args.seeds or list(range(RUN_MODES[args.mode][0]))
         out_dir = args.output_dir or os.path.join(
             PROJECT_ROOT, "experiments", "results",
-            "final_600" if args.mode == "full600" else "validation_40",
+            RUN_MODES[args.mode][1],
         )
         res = validate_dataset(out_dir, seeds, args.tasks)
         print(json.dumps(res, indent=2))

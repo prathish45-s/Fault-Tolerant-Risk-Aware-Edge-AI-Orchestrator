@@ -189,7 +189,7 @@ def export(folder):
         raise RuntimeError("Unexpected benchmark validation results.")
     run(
         sys.executable,
-        ROOT / "analysis/SPSS/final_600/convert_to_wide.py",
+        ROOT / "analysis/SPSS/final_200/convert_to_wide.py",
         "--long",
         folder / "run_metrics_long.csv",
         "--wide",
