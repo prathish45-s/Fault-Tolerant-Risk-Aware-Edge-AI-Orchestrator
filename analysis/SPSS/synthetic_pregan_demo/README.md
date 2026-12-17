@@ -11,3 +11,5 @@ The proposed series contains all 150 PROPOSED_RISK_AWARE rows from final_600. Th
 Response time uses the same run-level mean latency as the overall chart. Migrations are summed over 150 rows per series. Recovery averages exclude missing times. All other bars are unweighted means of runs.
 
 Regenerate with Python 3.12, pandas, matplotlib and pyreadstat using `python generate.py`. The script checks the SAV round trip against the generated data.
+
+[View the six separate charts](six_graphs/README.md). Run `python six_graphs.py` to regenerate the PNGs, standalone HTML and six-page PDF from the CSV.

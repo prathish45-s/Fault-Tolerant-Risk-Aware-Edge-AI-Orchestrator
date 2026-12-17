@@ -59,7 +59,6 @@ for i, (ax, m, title) in enumerate(zip(axes.flat, [metrics[0], *metrics], [
     ax.spines[["top", "right", "left"]].set_visible(False)
     ax.set_axisbelow(True)
     ax.grid(axis="y", alpha=.2)
-syntax.append("MEANS TABLES=" + " ".join(metrics) + " BY series /CELLS=MEAN COUNT SUM.")
 (out / "synthetic_demo.sps").write_text("\n".join(syntax) + "\n", encoding="ascii")
 fig.suptitle("Graph practice only  |  No measured PreGAN+ results", weight="bold", fontsize=17)
 fig.legend(*axes.flat[0].get_legend_handles_labels(), loc="upper center",

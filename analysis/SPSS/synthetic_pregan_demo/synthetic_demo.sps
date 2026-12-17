@@ -19,4 +19,3 @@ GRAPH
 GRAPH
  /BAR(SIMPLE)=MEAN(recovery_time_ms) BY series
  /TITLE='Mean timed recovery (ms) - synthetic PreGAN+ demo only'.
-MEANS TABLES=mean_latency_ms sla_violation_rate_pct migration_count throughput_tasks_per_sec recovery_time_ms BY series /CELLS=MEAN COUNT SUM.
