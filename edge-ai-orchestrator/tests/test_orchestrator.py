@@ -66,6 +66,33 @@ class TestEdgeAIOrchestrator(unittest.TestCase):
         decision = engine.decide(task, nodes, node_tiers={n: "low" for n in nodes})
         self.assertEqual(decision.target_node_id, "fits")
 
+    def test_busy_worker_switches_only_if_accuracy_allows(self):
+        engine = self.service.decision_engine
+        nodes = {"low": EdgeNodeTelemetry(node_id="low", queue_length=1, network_latency_ms=10)}
+        heavy = engine.model_registry.get_model("resnet18")
+        light = engine.model_registry.get_model("mobilenet_v3_small")
+        budget = 10 + 1.5 * heavy.expected_latency_ms["low"] + 0.5 * light.expected_latency_ms["low"]
+        task = InferenceTask(deadline_ms=budget, min_accuracy_pct=light.top1_accuracy_pct)
+        decision = engine.decide(task, nodes, node_tiers={"low": "low"})
+        self.assertEqual(decision.selected_model_id, light.id)
+        task.min_accuracy_pct = heavy.top1_accuracy_pct
+        decision = engine.decide(task, nodes, node_tiers={"low": "low"})
+        self.assertEqual(decision.selected_model_id, heavy.id)
+
+    def test_batch_recovery_reserves_slots_without_altering_heartbeats(self):
+        for i in range(6):
+            task = InferenceTask(task_id=f"retry-{i}", assigned_node_id="edge-node-3",
+                                 deadline_ms=500, status=TaskStatus.RUNNING)
+            self.service.task_manager.submit_task(task)
+            self.service.task_manager.transition_status(task.task_id, TaskStatus.RUNNING,
+                                                        assigned_node_id="edge-node-3")
+        self.service.node_monitor.inject_fault("edge-node-3", "stop_node")
+        decisions = self.service.recovery_coordinator.check_and_recover(self.service.node_tiers)
+        self.assertEqual(len(decisions), 6)
+        self.assertEqual({d.target_node_id for d in decisions}, {"edge-node-1", "edge-node-2"})
+        for node in self.service.node_monitor.get_all_telemetries().values():
+            self.assertEqual(node.queue_length, 0)
+
     def test_scenario_1_healthy_node_assignment(self):
         """
         Scenario 1:

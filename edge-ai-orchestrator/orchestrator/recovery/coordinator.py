@@ -5,6 +5,7 @@ device overloads, and triggers autonomous re-orchestration.
 """
 
 import time
+from dataclasses import replace
 from typing import List, Dict, Optional, Tuple, Any
 from orchestrator.task_manager.models import (
     InferenceTask,
@@ -59,14 +60,28 @@ class RecoveryCoordinator:
             if t.status in (TaskStatus.SCHEDULED, TaskStatus.RUNNING, TaskStatus.MIGRATING, TaskStatus.PENDING)
         ]
 
+        if not active_tasks:
+            return recovery_decisions
+
+        # Reserve slots as retries are assigned, before the next heartbeat.
+        pending = self.task_manager.count_pending_by_node()
+        recovery_nodes = {
+            nid: replace(node, queue_length=max(node.queue_length, pending.get(nid, 0)))
+            for nid, node in telemetries.items()
+        }
+
         def _decide_for_task(task_obj: InferenceTask, curr_node_id: Optional[str]) -> OrchestratorDecision:
             if task_obj.algorithm == SchedulingAlgorithm.PROPOSED_RISK_AWARE or not schedulers:
-                return self.decision_engine.decide(
+                decision = self.decision_engine.decide(
                     task=task_obj,
-                    telemetries=telemetries,
+                    telemetries=recovery_nodes,
                     cloud_worker=self.node_monitor.cloud_worker,
                     node_tiers=node_tiers,
                 )
+                target = recovery_nodes.get(decision.target_node_id)
+                if target and decision.target_node_id != curr_node_id:
+                    target.queue_length += 1
+                return decision
             scheduler = schedulers.get(task_obj.algorithm)
             if scheduler is None:
                 return self.decision_engine.decide(
@@ -130,12 +145,7 @@ class RecoveryCoordinator:
             ):
                 risk_eval = self.risk_engine.evaluate_node(telemetries[curr_node])
                 if risk_eval.category == RiskCategory.CRITICAL:
-                    dec = self.decision_engine.decide(
-                        task=task,
-                        telemetries=telemetries,
-                        cloud_worker=self.node_monitor.cloud_worker,
-                        node_tiers=node_tiers
-                    )
+                    dec = _decide_for_task(task, curr_node)
                     if dec.action in (RecoveryAction.MIGRATE, RecoveryAction.CLOUD_FALLBACK, RecoveryAction.REPLICATE):
                         if dec.action in (RecoveryAction.MIGRATE, RecoveryAction.CLOUD_FALLBACK):
                             task.migration_count += 1

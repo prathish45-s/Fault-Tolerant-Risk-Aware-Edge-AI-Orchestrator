@@ -107,13 +107,18 @@ class MultiActionDecisionEngine:
             ]
             if healthy_alternatives:
                 # Pick best alternative node
-                best_target = self._rank_nodes_for_task(task, healthy_alternatives, telemetries, node_tiers, risk_assessments)[0]
+                ranked = self._rank_nodes_for_task(
+                    task, healthy_alternatives, telemetries, node_tiers, risk_assessments
+                )
+                best_target, replacement = self._select_placement(
+                    task, ranked, telemetries, node_tiers
+                )
                 return OrchestratorDecision(
                     task_id=task.task_id,
                     action=RecoveryAction.MIGRATE,
                     source_node_id=curr_node_id,
                     target_node_id=best_target,
-                    selected_model_id=task.model_id,
+                    selected_model_id=replacement,
                     risk_score_at_decision=curr_risk.risk_score,
                     rationale=f"Current node {curr_node_id} is unavailable or in CRITICAL state ({curr_risk.risk_score:.2f}). Migrating task to healthy node {best_target}."
                 )
@@ -269,31 +274,10 @@ class MultiActionDecisionEngine:
             )
 
         ranked = self._rank_nodes_for_task(task, available_nodes, telemetries, node_tiers, risk_assessments)
-        # Keep the risk ranking, but prefer a feasible placement to a best-effort one.
-        for chosen_node in ranked:
-            chosen_tier = node_tiers[chosen_node]
-            node = telemetries[chosen_node]
-            feasible = self.model_registry.find_feasible_models(
-                node_tier=chosen_tier,
-                available_ram_mb=max(0.0, node.ram_total_mb - node.ram_used_mb),
-                deadline_ms=task.deadline_ms - node.network_latency_ms,
-                min_accuracy_pct=task.min_accuracy_pct,
-            )
-            if feasible:
-                model = feasible[0]
-                break
-        else:
-            # Preserve the existing fallback when no edge model meets every constraint.
-            chosen_node = ranked[0]
-            chosen_tier = node_tiers[chosen_node]
-            node = telemetries[chosen_node]
-            model = self.model_registry.select_best_model(
-                node_tier=chosen_tier,
-                available_ram_mb=max(0.0, node.ram_total_mb - node.ram_used_mb),
-                deadline_ms=task.deadline_ms - node.network_latency_ms,
-                min_accuracy_pct=task.min_accuracy_pct,
-            )
-        selected_model_id = model.id if model else task.model_id
+        chosen_node, selected_model_id = self._select_placement(
+            task, ranked, telemetries, node_tiers
+        )
+        chosen_tier = node_tiers[chosen_node]
 
         return OrchestratorDecision(
             task_id=task.task_id,
@@ -304,6 +288,48 @@ class MultiActionDecisionEngine:
             risk_score_at_decision=risk_assessments[chosen_node].risk_score,
             rationale=f"Optimal initial placement on {chosen_node} ({chosen_tier}-tier, risk {risk_assessments[chosen_node].risk_score:.2f}) with model '{selected_model_id}'."
         )
+
+    def _queue_delay_ms(self, node: EdgeNodeTelemetry, tier: str) -> float:
+        # One serial inference worker per node. Pending counts can already include
+        # the running task. Use a conservative service time for unknown queue mixes.
+        depth = max(node.queue_length, node.active_tasks, 0)
+        if not depth:
+            return 0.0
+        service_ms = max(
+            (model.expected_latency_ms.get(tier, 150.0)
+             for model in self.model_registry.list_models()
+             if model.id in {"mobilenet_v3_small", "resnet18"}),
+            default=150.0,
+        )
+        return depth * service_ms
+
+    def _select_placement(self, task, ranked, telemetries, node_tiers) -> Tuple[str, str]:
+        # Prefer feasible pairs. If all deadlines are out of reach, choose the
+        # earliest estimated finish among models meeting memory and accuracy.
+        fastest = None
+        ram_only = None
+        for nid in ranked:
+            node = telemetries[nid]
+            tier = node_tiers[nid]
+            free = max(0.0, node.ram_total_mb - node.ram_used_mb)
+            delay = node.network_latency_ms + self._queue_delay_ms(node, tier)
+            models = self.model_registry.find_feasible_models(
+                tier, free, float("inf"), 0.0
+            )
+            for model in models:
+                finish = delay + model.expected_latency_ms.get(tier, 999.0)
+                if ram_only is None or finish < ram_only[0]:
+                    ram_only = (finish, nid, model.id)
+                if model.top1_accuracy_pct < task.min_accuracy_pct:
+                    continue
+                if finish <= task.deadline_ms:
+                    return nid, model.id
+                if fastest is None or finish < fastest[0]:
+                    fastest = (finish, nid, model.id)
+        fallback = fastest or ram_only
+        if fallback:
+            return fallback[1], fallback[2]
+        return ranked[0], task.model_id
 
     def _rank_nodes_for_task(
         self,
@@ -336,7 +362,7 @@ class MultiActionDecisionEngine:
             # 3. Latency margin
             model = self.model_registry.get_model(task.model_id)
             exp_lat = model.expected_latency_ms.get(tier, 150.0) if model else 150.0
-            total_lat = exp_lat + telem.network_latency_ms
+            total_lat = exp_lat + telem.network_latency_ms + self._queue_delay_ms(telem, tier)
             latency_margin = max(0.0, min(1.0, (task.deadline_ms - total_lat) / max(1.0, task.deadline_ms)))
             latency_term = latency_margin * self.weights.get("latency_margin_weight", 0.25)
             
