@@ -1,9 +1,11 @@
 """Windows launcher shared by the two root batch files."""
 
+import argparse
 import csv
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import time
@@ -77,6 +79,7 @@ def start(samples):
     check_assets(samples)
     if samples:
         run(sys.executable, "-c", "import requests, psutil")
+        check_export_dependencies()
     db = BACKEND / "orchestrator_state_runtime.db"
     if not db.exists():
         db.touch()
@@ -101,47 +104,76 @@ def start(samples):
             "Workers or Streamlit unavailable. Check docker compose logs."
         )
     print("Streamlit http://localhost:8501  |  API http://localhost:8000/docs")
+    try:
+        start_web()
+    except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
+        print(
+            f"Optional React dashboard unavailable: {exc}. Use Streamlit on port 8501."
+        )
+
+
+def web_ready(port):
+    try:
+        with urlopen(f"http://127.0.0.1:{port}/api/orchestrator/state", timeout=2) as r:
+            state = json.load(r)
+            return isinstance(state, dict) and len(state.get("nodes") or []) >= 3
+    except (OSError, ValueError, TypeError):
+        return False
+
+
+def start_web():
     npm = shutil.which("npm.cmd")
-    if npm:
-        if not (ROOT / "node_modules/.bin/tsx.cmd").exists():
-            subprocess.run([npm, "ci", "--legacy-peer-deps"], cwd=ROOT, check=True)
-        try:
-            with urlopen("http://127.0.0.1:3000/api/health", timeout=2) as r:
-                if json.load(r).get("status") != "healthy":
-                    raise RuntimeError("Port 3000 is already in use.")
-        except ConnectionRefusedError:
-            launch_web()
-        except OSError as exc:
-            if isinstance(getattr(exc, "reason", None), ConnectionRefusedError):
-                launch_web()
-            else:
-                raise
-        for _ in range(60):
-            try:
-                with urlopen(
-                    "http://127.0.0.1:3000/api/orchestrator/state", timeout=3
-                ) as r:
-                    if len(json.load(r).get("nodes", [])) >= 3:
-                        print("React http://localhost:3000")
-                        break
-            except (OSError, ValueError):
-                pass
-            time.sleep(1)
-        else:
-            raise RuntimeError(
-                "React proxy did not reach the API. Check port 3000 and Node.js."
-            )
-    else:
+    if not npm:
         print("Install Node.js 22.12+ for the optional React dashboard.")
+        return
+    for port in range(3000, 3011):
+        if web_ready(port):
+            print(f"React http://localhost:{port}")
+            return
+        with socket.socket() as probe:
+            try:
+                probe.bind(("0.0.0.0", port))
+                break
+            except OSError:
+                print(f"Port {port} unavailable. Trying another port.")
+    else:
+        raise RuntimeError("No free React port in 3000-3010")
+    if not (ROOT / "node_modules/.bin/tsx.cmd").exists():
+        subprocess.run([npm, "ci", "--legacy-peer-deps"], cwd=ROOT, check=True)
+    launch_web(port)
+    for _ in range(45):
+        if web_ready(port):
+            print(f"React http://localhost:{port}")
+            return
+        time.sleep(1)
+    raise RuntimeError(f"React on port {port} could not reach the API")
 
 
-def launch_web():
+def launch_web(port):
     subprocess.Popen(
         ["cmd.exe", "/d", "/k", "npm run dev"],
         cwd=ROOT,
         creationflags=subprocess.CREATE_NEW_CONSOLE,
-        env={**os.environ, "PYTHON_ORCHESTRATOR_URL": API},
+        env={**os.environ, "PORT": str(port), "PYTHON_ORCHESTRATOR_URL": API},
     )
+
+
+def check_export_dependencies():
+    import importlib.util
+
+    missing = [
+        pkg
+        for pkg in ("pandas", "matplotlib", "pyreadstat")
+        if importlib.util.find_spec(pkg) is None
+    ]
+    if missing:
+        if sys.prefix == sys.base_prefix:
+            raise RuntimeError(
+                "Install missing packages with python -m pip install "
+                + " ".join(missing)
+            )
+        run(sys.executable, "-m", "pip", "install", *missing)
+    run(sys.executable, "-c", "import pandas, matplotlib, pyreadstat")
 
 
 def export(folder):
@@ -168,6 +200,11 @@ def export(folder):
         folder / "edge_ai_analysis.sps",
     )
 
+    run(
+        sys.executable, ROOT / "analysis/SPSS/comparison/generate.py", "--pilot", folder
+    )
+    print("Open the updated graphs:", folder / "comparison/six_graphs.spv")
+
 
 def benchmark():
     folder = ROOT / "local_runs" / datetime.now().strftime("pilot_200_%Y%m%d_%H%M%S")
@@ -191,10 +228,18 @@ def benchmark():
 
 
 if __name__ == "__main__":
-    samples = "--samples" in sys.argv
+    parser = argparse.ArgumentParser()
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--samples", action="store_true")
+    modes.add_argument("--export-only", type=Path, metavar="PILOT_FOLDER")
+    args = parser.parse_args()
     try:
-        start(samples)
-        if samples:
-            benchmark()
+        if args.export_only:
+            check_export_dependencies()
+            export(args.export_only.resolve())
+        else:
+            start(args.samples)
+            if args.samples:
+                benchmark()
     except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
         sys.exit(f"Launcher stopped: {error}")

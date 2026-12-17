@@ -1,11 +1,16 @@
 """Build six measured charts. Paper annotations are separate literature references."""
 
+import argparse
+import shutil
 from pathlib import Path
 from io import BytesIO
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile, ZIP_DEFLATED
 
 
+import matplotlib
+
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 import pyreadstat
@@ -37,11 +42,22 @@ def save_viewer(folder, figures):
         archive.writestr("META-INF/MANIFEST.MF", "allowPivoting=true")
 
 
-out = Path(__file__).resolve().parent
+parser = argparse.ArgumentParser()
+parser.add_argument("--pilot", type=Path, help="Completed 200-run results directory")
+pilot = parser.parse_args().pilot
+template = Path(__file__).resolve().parent
+out = template
 source = (
-    out.parents[2]
+    template.parents[2]
     / "edge-ai-orchestrator/experiments/results/final_600/run_metrics_long.csv"
 )
+seed_count = 30
+if pilot:
+    source = pilot / "run_metrics_long.csv"
+    out = pilot / "comparison"
+    if out.resolve() == template:
+        raise ValueError("Pilot output cannot replace reference graphs")
+    seed_count = 10
 runs = pd.read_csv(source)
 systems = {"LEAST_LOADED": "Least Loaded", "PROPOSED_RISK_AWARE": "Proposed"}
 labels = list(systems.values())
@@ -62,17 +78,24 @@ data = data.sort_values(["scenario", "seed", "series"]).reset_index(drop=True)
 expected = {
     (f"S{i}", seed, label)
     for i in range(1, 6)
-    for seed in range(30)
+    for seed in range(seed_count)
     for label in labels
 }
-assert len(data) == 300 and set(zip(data.scenario, data.seed, data.series)) == expected
+if (
+    len(data) != len(expected)
+    or set(zip(data.scenario, data.seed, data.series)) != expected
+):
+    raise ValueError("Incomplete or duplicate scheduler pairs")
+out.mkdir(exist_ok=True)
+if pilot:
+    shutil.copyfile(template / "measured.sps", out / "measured.sps")
 assert not data[metrics[:-1]].isna().any().any()
 data.to_csv(out / "measured.csv", index=False)
 sav = out / "measured.sav"
 pyreadstat.write_sav(
     data,
     str(sav),
-    file_label="Measured scheduler results from final_600",
+    file_label=f"Measured scheduler results from {seed_count * 20} runs",
     variable_value_labels={
         "scenario": {f"S{i}": s for i, s in enumerate(scenarios, 1)}
     },
@@ -95,7 +118,7 @@ charts = [
         lat,
         "Mean response time (ms)",
         1,
-        "Each point averages 30 runs. Lines connect distinct scenarios, not time steps.",
+        f"Each point averages {seed_count} runs. Lines connect distinct scenarios, not time steps.",
     ),
     (
         "SLA violation rate",
@@ -135,7 +158,9 @@ for i, (title, key, axis, places, note) in enumerate(charts, 1):
     direction = "Higher is better" if i == 5 else "Lower is better"
     if i == 4:
         direction += " when service quality is comparable"
-    fig.text(0.5, 0.855, direction, ha="center", weight="bold", color="#146352", fontsize=12)
+    fig.text(
+        0.5, 0.855, direction, ha="center", weight="bold", color="#146352", fontsize=12
+    )
     ax.set_ylabel(axis, weight="bold")
     ax.spines[["top", "right", "left"]].set_visible(False)
     ax.grid(axis="y", color="#d1d7de")
@@ -154,7 +179,7 @@ for i, (title, key, axis, places, note) in enumerate(charts, 1):
             )
         ax.set_xticks(range(5), scenarios)
         ax.legend(frameon=False, ncol=2, loc="upper left")
-        ax.set_ylim(0, 900)
+        ax.set_ylim(0, max(1, ax.get_ylim()[1] * 1.15))
     else:
         groups = data.groupby("series")[key]
         vals = (groups.sum() if i == 4 else groups.mean()).reindex(labels)
@@ -165,7 +190,16 @@ for i, (title, key, axis, places, note) in enumerate(charts, 1):
         )
         bars = ax.bar(ticks, vals, width=0.48, color=colors)
         ax.bar_label(bars, fmt=f"%.{places}f", padding=5, weight="bold", fontsize=12)
-        ax.set_ylim(0, vals.max() * 1.2)
+        ax.set_ylim(0, max(1, vals.max() * 1.2))
+        for pos, missing in enumerate(vals.isna()):
+            if missing:
+                ax.text(
+                    pos,
+                    0.05,
+                    "No timed recoveries",
+                    ha="center",
+                    transform=ax.get_xaxis_transform(),
+                )
     fig.text(0.5, 0.125, note, ha="center", fontsize=10)
     footer = (
         "Literature context only   |   Tuli et al. (2024), different testbed and workload"

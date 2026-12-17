@@ -1,4 +1,4 @@
-* Recorded final_600 runs. PreGAN+ literature context only, see project README.
+* Recorded project runs. PreGAN+ literature context only, see project README.
 PRESERVE.
 SET PRINTBACK=OFF.
 OUTPUT NEW.
