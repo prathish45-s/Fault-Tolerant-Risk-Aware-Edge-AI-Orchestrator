@@ -1,0 +1,1391 @@
+﻿Means
+Notes
+
+ Output Created                               17-DEC-2026 11:09:53              
+ Comments                                                                       
+ Input         Data                           D:\Project\Fault-Tolerant-Risk-Aw 
+                                              are-Edge-AI-Orchestrator\analysis 
+                                              \preganplus_comparison\base_vs_pr 
+                                              oject_comparison_matrix.csv       
+               Filter                         <none>                            
+               Weight                         <none>                            
+               Split File                     <none>                            
+               N of Rows in Working Data File 10                                
+ Missing Value Definition of Missing          For each dependent variable in a  
+ Handling                                     table, user-defined missing       
+                                              values for the dependent and all  
+                                              grouping variables are treated as 
+                                              missing.                          
+               Cases Used                     Cases used for each table have no 
+                                              missing values in any independent 
+                                              variable, and not all dependent   
+                                              variables have missing values.    
+ Syntax                                       MEANS       
+                                              TABLES=lat_red_vs_study_base_pct 
+                                              slo_sla_violation_pct 
+                                              slo_red_vs_study_base_pct 
+                                                          
+                                              fault_detect_acc_pct fault_f1_pct 
+                                              task_inference_acc_pct 
+                                              broker_cpu_pct broker_ram_gb BY 
+                                              study_code  
+                                               /CELLS=COUNT MEAN STDDEV MIN MAX.  
+ Resources     Processor Time                 00:00:00.02                       
+               Elapsed Time                   00:00:00.01                       
+
+Case Processing Summary
+
+                                        Cases                          
+                                        Included  Excluded  Total      
+                                        N Percent N Percent N  Percent 
+ lat_red_vs_study_base_pct * study_code 5 50.0%   5 50.0%   10 100.0%  
+ slo_sla_violation_pct * study_code     7 70.0%   3 30.0%   10 100.0%  
+ slo_red_vs_study_base_pct * study_code 6 60.0%   4 40.0%   10 100.0%  
+ fault_detect_acc_pct * study_code      6 60.0%   4 40.0%   10 100.0%  
+ fault_f1_pct * study_code              6 60.0%   4 40.0%   10 100.0%  
+ task_inference_acc_pct * study_code    4 40.0%   6 60.0%   10 100.0%  
+ broker_cpu_pct * study_code            2 20.0%   8 80.0%   10 100.0%  
+ broker_ram_gb * study_code             2 20.0%   8 80.0%   10 100.0%  
+
+Report
+
+ study_code                lat_red_vs_s slo_sla_viol slo_red_vs_s fault_detect fault_f1_pct task_inferen broker_cpu_p broker_ram_g 
+                           tudy_base_pc ation_pct    tudy_base_pc _acc_pct                  ce_acc_pct   ct           b            
+                           t                         t                                                                             
+ PreGANPlus_B N            1            3            2            6            6                         2            2            
+ ase_Paper    Mean         7.0000       6.3533       17.1000      92.7217      85.6900                   42.000       10.2500      
+              Std.         .            .75527       5.23259      4.21101      3.64152                   19.7990      8.41457      
+              Deviation                                                                                                            
+              Minimum      7.00         5.68         13.40        87.31        80.54                     28.0         4.30         
+              Maximum      7.00         7.17         20.80        98.13        90.63                     56.0         16.20        
+ Proposed_Pro N            4            4            4                                      4                                      
+ ject_600Runs Mean         24.2675      21.1975      19.0025                                86.4725                                
+              Std.         23.22855     3.81084      14.56124                               .94500                                 
+              Deviation                                                                                                            
+              Minimum      .00          17.89        .00                                    86.00                                  
+              Maximum      45.39        26.17        31.63                                  87.89                                  
+ Total        N            5            7            6            6            6            4            2            2            
+              Mean         20.8140      14.8357      18.3683      92.7217      85.6900      86.4725      42.000       10.2500      
+              Std.         21.54780     8.39097      11.56110     4.21101      3.64152      .94500       19.7990      8.41457      
+              Deviation                                                                                                            
+              Minimum      .00          5.68         .00          87.31        80.54        86.00        28.0         4.30         
+              Maximum      45.39        26.17        31.63        98.13        90.63        87.89        56.0         16.20        
+
+NPar Tests
+Notes
+
+ Output Created                           17-DEC-2026 11:09:53                  
+ Comments                                                                       
+ Input     Data                           D:\Project\Fault-Tolerant-Risk-Aware- 
+                                          Edge-AI-Orchestrator\analysis\preganp 
+                                          lus_comparison\base_vs_project_compar 
+                                          ison_matrix.csv                       
+           Filter                         <none>                                
+           Weight                         <none>                                
+           Split File                     <none>                                
+           N of Rows in Working Data File 10                                    
+ Syntax                                   NPAR TESTS /M-W =                     
+                                          slo_sla_violation_pct BY              
+                                          study_code(1, 2).                     
+                                                                                
+ Resources Processor Time                 00:00:00.00                           
+           Elapsed Time                   00:00:00.01                           
+           Number of Cases Allowed(a)     449389                                
+a Based on availability of workspace memory.
+
+Mann-Whitney Test
+Ranks
+
+                       study_code               N Mean Rank Sum of Ranks 
+ slo_sla_violation_pct PreGANPlus_Base_Paper    3 2.00      6.00         
+                       Proposed_Project_600Runs 4 5.50      22.00        
+                       Total                    7                        
+
+Test Statistics(a)
+
+                                slo_sla_violation_pct 
+ Mann-Whitney U                 .000                  
+ Wilcoxon W                     6.000                 
+ Z                              -2.121                
+ Asymp. Sig. (2-tailed)         .034                  
+ Exact Sig. [2*(1-tailed Sig.)] .057(b)               
+a Grouping Variable: study_code
+b Not corrected for ties.
+
+Descriptives
+Notes
+
+ Output Created                               17-DEC-2026 11:09:53              
+ Comments                                                                       
+ Input         Data                           D:\Project\Fault-Tolerant-Risk-Aw 
+                                              are-Edge-AI-Orchestrator\analysis 
+                                              \preganplus_comparison\base_vs_pr 
+                                              oject_paired_spss.csv             
+               Filter                         <none>                            
+               Weight                         <none>                            
+               Split File                     <none>                            
+               N of Rows in Working Data File 150                               
+ Missing Value Definition of Missing          User defined missing values are   
+ Handling                                     treated as missing.               
+               Cases Used                     All non-missing data are used.    
+ Syntax                                       DESCRIPTIVES                      
+                                              VARIABLES=lat_red_vs_ft_pct       
+                                              lat_red_vs_rr_pct                 
+                                              p95_red_vs_ft_pct                 
+                                                                                
+                                              sla_diff_vs_ft_pp                 
+                                              sla_red_vs_ft_pct                 
+                                              sla_red_vs_rr_pct                 
+                                              acc_gain_vs_base_pp               
+                                                                                
+                                              /STATISTICS=MEAN STDDEV MIN MAX.  
+                                                                                
+ Resources     Processor Time                 00:00:00.02                       
+               Elapsed Time                   00:00:00.01                       
+
+Descriptive Statistics
+
+                     N   Minimum  Maximum Mean     Std. Deviation 
+ lat_red_vs_ft_pct   150 -233.136 90.717  23.53175 47.631173      
+ lat_red_vs_rr_pct   150 -194.270 93.693  6.01407  57.774086      
+ p95_red_vs_ft_pct   150 -369.538 96.997  18.38372 71.044931      
+ sla_diff_vs_ft_pp   150 -66.67   66.67   7.6114   19.71417       
+ sla_red_vs_ft_pct   129 -500.000 100.000 27.29598 78.639474      
+ sla_red_vs_rr_pct   121 -700.000 100.000 2.36127  116.821886     
+ acc_gain_vs_base_pp 150 -16.67   25.00   1.8887   7.54872        
+ Valid N (listwise)  110                                          
+
+Explore
+Notes
+
+ Output Created                               17-DEC-2026 11:09:53              
+ Comments                                                                       
+ Input         Data                           D:\Project\Fault-Tolerant-Risk-Aw 
+                                              are-Edge-AI-Orchestrator\analysis 
+                                              \preganplus_comparison\base_vs_pr 
+                                              oject_paired_spss.csv             
+               Filter                         <none>                            
+               Weight                         <none>                            
+               Split File                     <none>                            
+               N of Rows in Working Data File 150                               
+ Missing Value Definition of Missing          User-defined missing values for   
+ Handling                                     dependent variables are treated   
+                                              as missing.                       
+               Cases Used                     Statistics are based on cases     
+                                              with no missing values for any    
+                                              dependent variable or factor      
+                                              used.                             
+ Syntax                                       EXAMINE                           
+                                              VARIABLES=lat_red_vs_ft_pct       
+                                              lat_red_vs_rr_pct                 
+                                              sla_red_vs_ft_pct                 
+                                              acc_gain_vs_base_pp BY scenario   
+                                                                                
+                                              /PLOT BOXPLOT NPPLOT              
+                                               /STATISTICS DESCRIPTIVES         
+                                              /CINTERVAL 95.                    
+                                                                                
+ Resources     Processor Time                 00:00:10.37                       
+               Elapsed Time                   00:00:46.78                       
+
+Total Sample
+Case Processing Summary
+
+                     Cases                              
+                     Valid       Missing    Total       
+                     N   Percent N  Percent N   Percent 
+ lat_red_vs_ft_pct   129 86.0%   21 14.0%   150 100.0%  
+ lat_red_vs_rr_pct   129 86.0%   21 14.0%   150 100.0%  
+ sla_red_vs_ft_pct   129 86.0%   21 14.0%   150 100.0%  
+ acc_gain_vs_base_pp 129 86.0%   21 14.0%   150 100.0%  
+
+Descriptives
+
+                                                   Statistic Std. Error 
+ lat_red_vs_ft_pct   Mean                          30.20616  3.660651   
+                     95% Confidence    Lower Bound 22.96294             
+                     Interval for Mean Upper Bound 37.44939             
+                     5% Trimmed Mean               32.88964             
+                     Median                        33.51700             
+                     Variance                      1728.647             
+                     Std. Deviation                41.577005            
+                     Minimum                       -113.597             
+                     Maximum                       90.717               
+                     Range                         204.314              
+                     Interquartile Range           55.571               
+                     Skewness                      -.854     .213       
+                     Kurtosis                      1.266     .423       
+ lat_red_vs_rr_pct   Mean                          9.36985   5.142344   
+                     95% Confidence    Lower Bound -.80515              
+                     Interval for Mean Upper Bound 19.54486             
+                     5% Trimmed Mean               14.25032             
+                     Median                        6.45500              
+                     Variance                      3411.237             
+                     Std. Deviation                58.405800            
+                     Minimum                       -194.270             
+                     Maximum                       93.693               
+                     Range                         287.963              
+                     Interquartile Range           76.027               
+                     Skewness                      -1.072    .213       
+                     Kurtosis                      2.259     .423       
+ sla_red_vs_ft_pct   Mean                          27.29598  6.923820   
+                     95% Confidence    Lower Bound 13.59602             
+                     Interval for Mean Upper Bound 40.99594             
+                     5% Trimmed Mean               36.21460             
+                     Median                        40.00000             
+                     Variance                      6184.167             
+                     Std. Deviation                78.639474            
+                     Minimum                       -500.000             
+                     Maximum                       100.000              
+                     Range                         600.000              
+                     Interquartile Range           80.000               
+                     Skewness                      -2.994    .213       
+                     Kurtosis                      15.768    .423       
+ acc_gain_vs_base_pp Mean                          2.4544    .65105     
+                     95% Confidence    Lower Bound 1.1662               
+                     Interval for Mean Upper Bound 3.7426               
+                     5% Trimmed Mean               2.2640               
+                     Median                        .0000                
+                     Variance                      54.678               
+                     Std. Deviation                7.39445              
+                     Minimum                       -16.67               
+                     Maximum                       25.00                
+                     Range                         41.67                
+                     Interquartile Range           8.33                 
+                     Skewness                      .337      .213       
+                     Kurtosis                      .728      .423       
+
+Tests of Normality
+
+                     Kolmogorov-Smirnov(a) Shapiro-Wilk       
+                     Statistic    df  Sig. Statistic df  Sig. 
+ lat_red_vs_ft_pct   .073         129 .090 .941      129 .000 
+ lat_red_vs_rr_pct   .118         129 .000 .903      129 .000 
+ sla_red_vs_ft_pct   .178         129 .000 .756      129 .000 
+ acc_gain_vs_base_pp .266         129 .000 .882      129 .000 
+a Lilliefors Significance Correction
+
+scenario
+Case Processing Summary
+
+                     scenario Cases                            
+                              Valid      Missing    Total      
+                              N  Percent N  Percent N  Percent 
+ lat_red_vs_ft_pct   S1       20 66.7%   10 33.3%   30 100.0%  
+                     S2       28 93.3%   2  6.7%    30 100.0%  
+                     S3       21 70.0%   9  30.0%   30 100.0%  
+                     S4       30 100.0%  0  .0%     30 100.0%  
+                     S5       30 100.0%  0  .0%     30 100.0%  
+ lat_red_vs_rr_pct   S1       20 66.7%   10 33.3%   30 100.0%  
+                     S2       28 93.3%   2  6.7%    30 100.0%  
+                     S3       21 70.0%   9  30.0%   30 100.0%  
+                     S4       30 100.0%  0  .0%     30 100.0%  
+                     S5       30 100.0%  0  .0%     30 100.0%  
+ sla_red_vs_ft_pct   S1       20 66.7%   10 33.3%   30 100.0%  
+                     S2       28 93.3%   2  6.7%    30 100.0%  
+                     S3       21 70.0%   9  30.0%   30 100.0%  
+                     S4       30 100.0%  0  .0%     30 100.0%  
+                     S5       30 100.0%  0  .0%     30 100.0%  
+ acc_gain_vs_base_pp S1       20 66.7%   10 33.3%   30 100.0%  
+                     S2       28 93.3%   2  6.7%    30 100.0%  
+                     S3       21 70.0%   9  30.0%   30 100.0%  
+                     S4       30 100.0%  0  .0%     30 100.0%  
+                     S5       30 100.0%  0  .0%     30 100.0%  
+
+Descriptives
+
+                   scenario                               Statistic  Std. Error 
+ lat_red_vs_ft_pct S1       Mean                          14.76380   5.013606   
+                            95% Confidence    Lower Bound 4.27020               
+                            Interval for Mean Upper Bound 25.25740              
+                            5% Trimmed Mean               15.17483              
+                            Median                        18.21050              
+                            Variance                      502.725               
+                            Std. Deviation                22.421527             
+                            Minimum                       -32.367               
+                            Maximum                       54.496                
+                            Range                         86.863                
+                            Interquartile Range           34.115                
+                            Skewness                      -.075      .512       
+                            Kurtosis                      -.325      .992       
+                   S2       Mean                          5.36564    6.677498   
+                            95% Confidence    Lower Bound -8.33545              
+                            Interval for Mean Upper Bound 19.06674              
+                            5% Trimmed Mean               6.46445               
+                            Median                        4.94950               
+                            Variance                      1248.491              
+                            Std. Deviation                35.333999             
+                            Minimum                       -93.650               
+                            Maximum                       71.233                
+                            Range                         164.883               
+                            Interquartile Range           38.029                
+                            Skewness                      -.383      .441       
+                            Kurtosis                      1.248      .858       
+                   S3       Mean                          1.88424    10.713899  
+                            95% Confidence    Lower Bound -20.46456             
+                            Interval for Mean Upper Bound 24.23304              
+                            5% Trimmed Mean               5.57771               
+                            Median                        16.63700              
+                            Variance                      2410.540              
+                            Std. Deviation                49.097255             
+                            Minimum                       -113.597              
+                            Maximum                       50.707                
+                            Range                         164.304               
+                            Interquartile Range           54.097                
+                            Skewness                      -1.403     .501       
+                            Kurtosis                      1.233      .972       
+                   S4       Mean                          77.34020   2.197820   
+                            95% Confidence    Lower Bound 72.84515              
+                            Interval for Mean Upper Bound 81.83525              
+                            5% Trimmed Mean               78.14409              
+                            Median                        83.48300              
+                            Variance                      144.912               
+                            Std. Deviation                12.037956             
+                            Minimum                       47.164                
+                            Maximum                       90.717                
+                            Range                         43.553                
+                            Interquartile Range           15.525                
+                            Skewness                      -1.067     .427       
+                            Kurtosis                      .040       .833       
+                   S5       Mean                          36.37687   4.662169   
+                            95% Confidence    Lower Bound 26.84166              
+                            Interval for Mean Upper Bound 45.91207              
+                            5% Trimmed Mean               37.33035              
+                            Median                        38.82600              
+                            Variance                      652.075               
+                            Std. Deviation                25.535753             
+                            Minimum                       -27.689               
+                            Maximum                       79.173                
+                            Range                         106.862               
+                            Interquartile Range           29.619                
+                            Skewness                      -.681      .427       
+                            Kurtosis                      .286       .833       
+ lat_red_vs_rr_pct S1       Mean                          -10.72755  12.596196  
+                            95% Confidence    Lower Bound -37.09169             
+                            Interval for Mean Upper Bound 15.63659              
+                            5% Trimmed Mean               -4.72483              
+                            Median                        -8.52500              
+                            Variance                      3173.283              
+                            Std. Deviation                56.331901             
+                            Minimum                       -194.270              
+                            Maximum                       64.766                
+                            Range                         259.036               
+                            Interquartile Range           32.270                
+                            Skewness                      -2.030     .512       
+                            Kurtosis                      5.827      .992       
+                   S2       Mean                          -5.74614   5.965648   
+                            95% Confidence    Lower Bound -17.98664             
+                            Interval for Mean Upper Bound 6.49435               
+                            5% Trimmed Mean               -4.14323              
+                            Median                        -3.96200              
+                            Variance                      996.491               
+                            Std. Deviation                31.567240             
+                            Minimum                       -107.096              
+                            Maximum                       53.085                
+                            Range                         160.181               
+                            Interquartile Range           29.725                
+                            Skewness                      -.970      .441       
+                            Kurtosis                      2.936      .858       
+                   S3       Mean                          -37.29743  15.411370  
+                            95% Confidence    Lower Bound -69.44498             
+                            Interval for Mean Upper Bound -5.14987              
+                            5% Trimmed Mean               -34.42423             
+                            Median                        -21.59300             
+                            Variance                      4987.717              
+                            Std. Deviation                70.623769             
+                            Minimum                       -193.012              
+                            Maximum                       67.274                
+                            Range                         260.286               
+                            Interquartile Range           43.791                
+                            Skewness                      -1.220     .501       
+                            Kurtosis                      .654       .972       
+                   S4       Mean                          78.20310   2.577338   
+                            95% Confidence    Lower Bound 72.93185              
+                            Interval for Mean Upper Bound 83.47435              
+                            5% Trimmed Mean               79.45061              
+                            Median                        86.10800              
+                            Variance                      199.280               
+                            Std. Deviation                14.116663             
+                            Minimum                       36.475                
+                            Maximum                       93.693                
+                            Range                         57.218                
+                            Interquartile Range           19.146                
+                            Skewness                      -1.265     .427       
+                            Kurtosis                      1.225      .833       
+                   S5       Mean                          .71023     6.721615   
+                            95% Confidence    Lower Bound -13.03701             
+                            Interval for Mean Upper Bound 14.45748              
+                            5% Trimmed Mean               1.64548               
+                            Median                        5.98150               
+                            Variance                      1355.403              
+                            Std. Deviation                36.815804             
+                            Minimum                       -86.398               
+                            Maximum                       65.068                
+                            Range                         151.466               
+                            Interquartile Range           39.726                
+                            Skewness                      -.595      .427       
+                            Kurtosis                      .208       .833       
+ sla_red_vs_ft_pct S1       Mean                          41.50000   13.813133  
+                            95% Confidence    Lower Bound 12.58878              
+                            Interval for Mean Upper Bound 70.41122              
+                            5% Trimmed Mean               48.88889              
+                            Median                        45.00000              
+                            Variance                      3816.053              
+                            Std. Deviation                61.774207             
+                            Minimum                       -150.000              
+                            Maximum                       100.000               
+                            Range                         250.000               
+                            Interquartile Range           100.000               
+                            Skewness                      -1.492     .512       
+                            Kurtosis                      3.634      .992       
+                   S2       Mean                          5.21261    14.829598  
+                            95% Confidence    Lower Bound -25.21521             
+                            Interval for Mean Upper Bound 35.64043              
+                            5% Trimmed Mean               9.76004               
+                            Median                        .00000                
+                            Variance                      6157.676              
+                            Std. Deviation                78.470858             
+                            Minimum                       -200.000              
+                            Maximum                       100.000               
+                            Range                         300.000               
+                            Interquartile Range           127.500               
+                            Skewness                      -.555      .441       
+                            Kurtosis                      .010       .858       
+                   S3       Mean                          9.72795    28.018568  
+                            95% Confidence    Lower Bound -48.71776             
+                            Interval for Mean Upper Bound 68.17366              
+                            5% Trimmed Mean               31.97286              
+                            Median                        40.00000              
+                            Variance                      16485.843             
+                            Std. Deviation                128.397208            
+                            Minimum                       -500.000              
+                            Maximum                       100.000               
+                            Range                         600.000               
+                            Interquartile Range           93.334                
+                            Skewness                      -3.383     .501       
+                            Kurtosis                      13.396     .972       
+                   S4       Mean                          50.28933   7.537306   
+                            95% Confidence    Lower Bound 34.87381              
+                            Interval for Mean Upper Bound 65.70485              
+                            5% Trimmed Mean               52.17331              
+                            Median                        58.33350              
+                            Variance                      1704.329              
+                            Std. Deviation                41.283524             
+                            Minimum                       -33.333               
+                            Maximum                       100.000               
+                            Range                         133.333               
+                            Interquartile Range           71.428                
+                            Skewness                      -.431      .427       
+                            Kurtosis                      -.820      .833       
+                   S5       Mean                          27.74207   12.393481  
+                            95% Confidence    Lower Bound 2.39455               
+                            Interval for Mean Upper Bound 53.08958              
+                            5% Trimmed Mean               35.29981              
+                            Median                        36.66650              
+                            Variance                      4607.951              
+                            Std. Deviation                67.881889             
+                            Minimum                       -233.333              
+                            Maximum                       100.000               
+                            Range                         333.333               
+                            Interquartile Range           67.858                
+                            Skewness                      -2.200     .427       
+                            Kurtosis                      6.625      .833       
+ acc_gain_vs_base_ S1       Mean                          4.1660     1.41772    
+ pp                         95% Confidence    Lower Bound 1.1987                
+                            Interval for Mean Upper Bound 7.1333                
+                            5% Trimmed Mean               4.1656                
+                            Median                        .0000                 
+                            Variance                      40.199                
+                            Std. Deviation                6.34026               
+                            Minimum                       -8.33                 
+                            Maximum                       16.67                 
+                            Range                         25.00                 
+                            Interquartile Range           8.33                  
+                            Skewness                      .399       .512       
+                            Kurtosis                      -.035      .992       
+                   S2       Mean                          3.2732     1.44307    
+                            95% Confidence    Lower Bound .3123                 
+                            Interval for Mean Upper Bound 6.2342                
+                            5% Trimmed Mean               2.8430                
+                            Median                        .0000                 
+                            Variance                      58.309                
+                            Std. Deviation                7.63603               
+                            Minimum                       -8.33                 
+                            Maximum                       25.00                 
+                            Range                         33.33                 
+                            Interquartile Range           8.33                  
+                            Skewness                      .653       .441       
+                            Kurtosis                      1.201      .858       
+                   S3       Mean                          1.5876     1.95986    
+                            95% Confidence    Lower Bound -2.5006               
+                            Interval for Mean Upper Bound 5.6758                
+                            5% Trimmed Mean               .8599                 
+                            Median                        .0000                 
+                            Variance                      80.662                
+                            Std. Deviation                8.98119               
+                            Minimum                       -8.33                 
+                            Maximum                       25.00                 
+                            Range                         33.33                 
+                            Interquartile Range           16.66                 
+                            Skewness                      .909       .501       
+                            Kurtosis                      .858       .972       
+                   S4       Mean                          .8333      1.28534    
+                            95% Confidence    Lower Bound -1.7955               
+                            Interval for Mean Upper Bound 3.4622                
+                            5% Trimmed Mean               .7715                 
+                            Median                        .0000                 
+                            Variance                      49.563                
+                            Std. Deviation                7.04012               
+                            Minimum                       -16.67                
+                            Maximum                       16.67                 
+                            Range                         33.34                 
+                            Interquartile Range           2.08                  
+                            Skewness                      .169       .427       
+                            Kurtosis                      1.216      .833       
+                   S5       Mean                          2.7770     1.28429    
+                            95% Confidence    Lower Bound .1503                 
+                            Interval for Mean Upper Bound 5.4037                
+                            5% Trimmed Mean               2.9311                
+                            Median                        .0000                 
+                            Variance                      49.482                
+                            Std. Deviation                7.03435               
+                            Minimum                       -16.67                
+                            Maximum                       16.67                 
+                            Range                         33.34                 
+                            Interquartile Range           8.33                  
+                            Skewness                      -.355      .427       
+                            Kurtosis                      1.139      .833       
+
+Tests of Normality
+
+                     scenario Kolmogorov-Smirnov(a) Shapiro-Wilk      
+                              Statistic  df Sig.    Statistic df Sig. 
+ lat_red_vs_ft_pct   S1       .109       20 .200(*) .980      20 .930 
+                     S2       .106       28 .200(*) .965      28 .458 
+                     S3       .180       21 .073    .826      21 .002 
+                     S4       .223       30 .001    .853      30 .001 
+                     S5       .139       30 .141    .960      30 .301 
+ lat_red_vs_rr_pct   S1       .342       20 .000    .761      20 .000 
+                     S2       .119       28 .200(*) .938      28 .098 
+                     S3       .287       21 .000    .816      21 .001 
+                     S4       .266       30 .000    .849      30 .001 
+                     S5       .145       30 .111    .954      30 .222 
+ sla_red_vs_ft_pct   S1       .201       20 .034    .804      20 .001 
+                     S2       .115       28 .200(*) .926      28 .049 
+                     S3       .273       21 .000    .604      21 .000 
+                     S4       .154       30 .067    .917      30 .023 
+                     S5       .266       30 .000    .791      30 .000 
+ acc_gain_vs_base_pp S1       .294       20 .000    .843      20 .004 
+                     S2       .237       28 .000    .868      28 .002 
+                     S3       .237       21 .003    .867      21 .008 
+                     S4       .314       30 .000    .846      30 .001 
+                     S5       .253       30 .000    .862      30 .001 
+* This is a lower bound of the true significance.
+a Lilliefors Significance Correction
+
+T-Test
+Notes
+
+ Output Created                               17-DEC-2026 11:10:40              
+ Comments                                                                       
+ Input         Data                           D:\Project\Fault-Tolerant-Risk-Aw 
+                                              are-Edge-AI-Orchestrator\analysis 
+                                              \preganplus_comparison\base_vs_pr 
+                                              oject_paired_spss.csv             
+               Filter                         <none>                            
+               Weight                         <none>                            
+               Split File                     <none>                            
+               N of Rows in Working Data File 150                               
+ Missing Value Definition of Missing          User defined missing values are   
+ Handling                                     treated as missing.               
+               Cases Used                     Statistics for each analysis are  
+                                              based on the cases with no        
+                                              missing or out-of-range data for  
+                                              any variable in the analysis.     
+ Syntax                                       T-TEST /TESTVAL=7.0               
+                                              /VARIABLES=lat_red_vs_ft_pct      
+                                              lat_red_vs_rr_pct                 
+                                              p95_red_vs_ft_pct.                
+                                                                                
+ Resources     Processor Time                 00:00:00.02                       
+               Elapsed Time                   00:00:00.02                       
+
+One-Sample Statistics
+
+                   N   Mean     Std. Deviation Std. Error Mean 
+ lat_red_vs_ft_pct 150 23.53175 47.631173      3.889069        
+ lat_red_vs_rr_pct 150 6.01407  57.774086      4.717234        
+ p95_red_vs_ft_pct 150 18.38372 71.044931      5.800794        
+
+One-Sample Test
+
+                   Test Value = 7.0                                             
+                   t     df  Sig.       Mean       95% Confidence Interval of   
+                             (2-tailed) Difference the Difference               
+                                                   Lower               Upper    
+ lat_red_vs_ft_pct 4.251 149 .000       16.531747  8.84690             24.21660 
+ lat_red_vs_rr_pct -.209 149 .835       -.985933   -10.30725           8.33538  
+ p95_red_vs_ft_pct 1.962 149 .052       11.383720  -.07873             22.84617 
+
+T-Test
+Notes
+
+ Output Created                               17-DEC-2026 11:10:40              
+ Comments                                                                       
+ Input         Data                           D:\Project\Fault-Tolerant-Risk-Aw 
+                                              are-Edge-AI-Orchestrator\analysis 
+                                              \preganplus_comparison\base_vs_pr 
+                                              oject_paired_spss.csv             
+               Filter                         <none>                            
+               Weight                         <none>                            
+               Split File                     <none>                            
+               N of Rows in Working Data File 150                               
+ Missing Value Definition of Missing          User defined missing values are   
+ Handling                                     treated as missing.               
+               Cases Used                     Statistics for each analysis are  
+                                              based on the cases with no        
+                                              missing or out-of-range data for  
+                                              any variable in the analysis.     
+ Syntax                                       T-TEST /TESTVAL=20.8              
+                                              /VARIABLES=sla_red_vs_ft_pct      
+                                              sla_red_vs_rr_pct.                
+                                                                                
+ Resources     Processor Time                 00:00:00.02                       
+               Elapsed Time                   00:00:00.01                       
+
+One-Sample Statistics
+
+                   N   Mean     Std. Deviation Std. Error Mean 
+ sla_red_vs_ft_pct 129 27.29598 78.639474      6.923820        
+ sla_red_vs_rr_pct 121 2.36127  116.821886     10.620171       
+
+One-Sample Test
+
+                   Test Value = 20.8                                            
+                   t      df  Sig.       Mean       95% Confidence Interval of  
+                              (2-tailed) Difference the Difference              
+                                                    Lower              Upper    
+ sla_red_vs_ft_pct .938   128 .350       6.495984   -7.20398           20.19594 
+ sla_red_vs_rr_pct -1.736 120 .085       -18.438727 -39.46593          2.58847  
+
+T-Test
+Notes
+
+ Output Created                               17-DEC-2026 11:10:40              
+ Comments                                                                       
+ Input         Data                           D:\Project\Fault-Tolerant-Risk-Aw 
+                                              are-Edge-AI-Orchestrator\analysis 
+                                              \preganplus_comparison\base_vs_pr 
+                                              oject_paired_spss.csv             
+               Filter                         <none>                            
+               Weight                         <none>                            
+               Split File                     <none>                            
+               N of Rows in Working Data File 150                               
+ Missing Value Definition of Missing          User defined missing values are   
+ Handling                                     treated as missing.               
+               Cases Used                     Statistics for each analysis are  
+                                              based on the cases with no        
+                                              missing or out-of-range data for  
+                                              any variable in the analysis.     
+ Syntax                                       T-TEST /TESTVAL=5.68              
+                                              /VARIABLES=prop_sla_viol_pct.     
+                                                                                
+ Resources     Processor Time                 00:00:00.02                       
+               Elapsed Time                   00:00:00.01                       
+
+One-Sample Statistics
+
+                   N   Mean    Std. Deviation Std. Error Mean 
+ prop_sla_viol_pct 150 18.5554 17.70162       1.44533         
+
+One-Sample Test
+
+                   Test Value = 5.68                                            
+                   t     df  Sig.       Mean       95% Confidence Interval of   
+                             (2-tailed) Difference the Difference               
+                                                   Lower                Upper   
+ prop_sla_viol_pct 8.908 149 .000       12.87540   10.0194              15.7314 
+
+NPar Tests
+Notes
+
+ Output Created                           17-DEC-2026 11:10:40                  
+ Comments                                                                       
+ Input     Data                           D:\Project\Fault-Tolerant-Risk-Aware- 
+                                          Edge-AI-Orchestrator\analysis\preganp 
+                                          lus_comparison\base_vs_project_paired 
+                                          _spss.csv                             
+           Filter                         <none>                                
+           Weight                         <none>                                
+           Split File                     <none>                                
+           N of Rows in Working Data File 150                                   
+ Syntax                                   NPAR TESTS                            
+                                          /WILCOXON=lat_red_vs_ft_pct WITH      
+                                          base_preganplus_rt_gain_pct (PAIRED). 
+                                                                                
+ Resources Processor Time                 00:00:00.02                           
+           Elapsed Time                   00:00:00.01                           
+           Number of Cases Allowed(a)     449389                                
+a Based on availability of workspace memory.
+
+Wilcoxon Signed Ranks Test
+Ranks
+
+                                            N      Mean Rank Sum of Ranks 
+ base_preganplus_rt_gain_pct Negative Ranks 102(a) 82.58     8423.00      
+ - lat_red_vs_ft_pct         Positive Ranks 48(b)  60.46     2902.00      
+                             Ties           0(c)                          
+                             Total          150                           
+a base_preganplus_rt_gain_pct < lat_red_vs_ft_pct
+b base_preganplus_rt_gain_pct > lat_red_vs_ft_pct
+c base_preganplus_rt_gain_pct = lat_red_vs_ft_pct
+
+Test Statistics(a)
+
+                        base_preganplus_rt_gain_pct - lat_red_vs_ft_pct 
+ Z                      -5.179(b)                                       
+ Asymp. Sig. (2-tailed) .000                                            
+a Wilcoxon Signed Ranks Test
+b Based on positive ranks.
+
+NPar Tests
+Notes
+
+ Output Created                           17-DEC-2026 11:10:40                  
+ Comments                                                                       
+ Input     Data                           D:\Project\Fault-Tolerant-Risk-Aware- 
+                                          Edge-AI-Orchestrator\analysis\preganp 
+                                          lus_comparison\base_vs_project_paired 
+                                          _spss.csv                             
+           Filter                         <none>                                
+           Weight                         <none>                                
+           Split File                     <none>                                
+           N of Rows in Working Data File 150                                   
+ Syntax                                   NPAR TESTS                            
+                                          /WILCOXON=lat_red_vs_rr_pct WITH      
+                                          base_preganplus_rt_gain_pct (PAIRED). 
+                                                                                
+ Resources Processor Time                 00:00:00.00                           
+           Elapsed Time                   00:00:00.01                           
+           Number of Cases Allowed(a)     449389                                
+a Based on availability of workspace memory.
+
+Wilcoxon Signed Ranks Test
+Ranks
+
+                                            N     Mean Rank Sum of Ranks 
+ base_preganplus_rt_gain_pct Negative Ranks 70(a) 82.89     5802.00      
+ - lat_red_vs_rr_pct         Positive Ranks 80(b) 69.04     5523.00      
+                             Ties           0(c)                         
+                             Total          150                          
+a base_preganplus_rt_gain_pct < lat_red_vs_rr_pct
+b base_preganplus_rt_gain_pct > lat_red_vs_rr_pct
+c base_preganplus_rt_gain_pct = lat_red_vs_rr_pct
+
+Test Statistics(a)
+
+                        base_preganplus_rt_gain_pct - lat_red_vs_rr_pct 
+ Z                      -.262(b)                                        
+ Asymp. Sig. (2-tailed) .794                                            
+a Wilcoxon Signed Ranks Test
+b Based on positive ranks.
+
+NPar Tests
+Notes
+
+ Output Created                           17-DEC-2026 11:10:40                  
+ Comments                                                                       
+ Input     Data                           D:\Project\Fault-Tolerant-Risk-Aware- 
+                                          Edge-AI-Orchestrator\analysis\preganp 
+                                          lus_comparison\base_vs_project_paired 
+                                          _spss.csv                             
+           Filter                         <none>                                
+           Weight                         <none>                                
+           Split File                     <none>                                
+           N of Rows in Working Data File 150                                   
+ Syntax                                   NPAR TESTS                            
+                                          /WILCOXON=sla_red_vs_ft_pct WITH      
+                                          base_preganplus_slo_gain_pct          
+                                          (PAIRED).                             
+                                                                                
+ Resources Processor Time                 00:00:00.00                           
+           Elapsed Time                   00:00:00.01                           
+           Number of Cases Allowed(a)     449389                                
+a Based on availability of workspace memory.
+
+Wilcoxon Signed Ranks Test
+Ranks
+
+                                             N     Mean Rank Sum of Ranks 
+ base_preganplus_slo_gain_pct Negative Ranks 80(a) 66.73     5338.00      
+ - sla_red_vs_ft_pct          Positive Ranks 49(b) 62.18     3047.00      
+                              Ties           0(c)                         
+                              Total          129                          
+a base_preganplus_slo_gain_pct < sla_red_vs_ft_pct
+b base_preganplus_slo_gain_pct > sla_red_vs_ft_pct
+c base_preganplus_slo_gain_pct = sla_red_vs_ft_pct
+
+Test Statistics(a)
+
+                        base_preganplus_slo_gain_pct - sla_red_vs_ft_pct 
+ Z                      -2.697(b)                                        
+ Asymp. Sig. (2-tailed) .007                                             
+a Wilcoxon Signed Ranks Test
+b Based on positive ranks.
+
+NPar Tests
+Notes
+
+ Output Created                           17-DEC-2026 11:10:40                  
+ Comments                                                                       
+ Input     Data                           D:\Project\Fault-Tolerant-Risk-Aware- 
+                                          Edge-AI-Orchestrator\analysis\preganp 
+                                          lus_comparison\base_vs_project_paired 
+                                          _spss.csv                             
+           Filter                         <none>                                
+           Weight                         <none>                                
+           Split File                     <none>                                
+           N of Rows in Working Data File 150                                   
+ Syntax                                   NPAR TESTS /WILCOXON=prop_acc_pct     
+                                          WITH baseline_acc_pct (PAIRED).       
+                                                                                
+ Resources Processor Time                 00:00:00.00                           
+           Elapsed Time                   00:00:00.01                           
+           Number of Cases Allowed(a)     449389                                
+a Based on availability of workspace memory.
+
+Wilcoxon Signed Ranks Test
+Ranks
+
+                                 N     Mean Rank Sum of Ranks 
+ baseline_acc_pct Negative Ranks 51(a) 41.09     2095.50      
+ - prop_acc_pct   Positive Ranks 27(b) 36.50     985.50       
+                  Ties           72(c)                        
+                  Total          150                          
+a baseline_acc_pct < prop_acc_pct
+b baseline_acc_pct > prop_acc_pct
+c baseline_acc_pct = prop_acc_pct
+
+Test Statistics(a)
+
+                        baseline_acc_pct - prop_acc_pct 
+ Z                      -2.846(b)                       
+ Asymp. Sig. (2-tailed) .004                            
+a Wilcoxon Signed Ranks Test
+b Based on positive ranks.
+
+General Linear Model
+Notes
+
+ Output Created                               17-DEC-2026 11:10:40              
+ Comments                                                                       
+ Input         Data                           D:\Project\Fault-Tolerant-Risk-Aw 
+                                              are-Edge-AI-Orchestrator\analysis 
+                                              \preganplus_comparison\base_vs_pr 
+                                              oject_paired_spss.csv             
+               Filter                         <none>                            
+               Weight                         <none>                            
+               Split File                     <none>                            
+               N of Rows in Working Data File 150                               
+ Missing Value Definition of Missing          User-defined missing values are   
+ Handling                                     treated as missing.               
+               Cases Used                     Statistics are based on all cases 
+                                              with valid data for all variables 
+                                              in the model.                     
+ Syntax                                       GLM rr_mean_latency_ms            
+                                              ll_mean_latency_ms                
+                                              ft_mean_latency_ms                
+                                              prop_mean_latency_ms BY scenario  
+                                                                                
+                                              /WSFACTOR=algorithm 4 Polynomial  
+                                                                                
+                                              /METHOD=SSTYPE(3)                 
+                                                                                
+                                              /EMMEANS=TABLES(scenario*algorith 
+                                              m) COMPARE(algorithm)             
+                                              ADJ(BONFERRONI)                   
+                                                                                
+                                              /PRINT=DESCRIPTIVE ETASQ OPOWER   
+                                                                                
+                                              /PLOT=PROFILE(algorithm*scenario) 
+                                              TYPE=LINE ERRORBAR=CI.            
+                                                                                
+ Resources     Processor Time                 00:00:00.23                       
+               Elapsed Time                   00:00:00.22                       
+
+Within-Subjects Factors
+Measure MEASURE_1 
+
+ algorithm Dependent Variable   
+ 1         rr_mean_latency_ms   
+ 2         ll_mean_latency_ms   
+ 3         ft_mean_latency_ms   
+ 4         prop_mean_latency_ms 
+
+Between-Subjects Factors
+
+             N  
+ scenario S1 30 
+          S2 30 
+          S3 30 
+          S4 30 
+          S5 30 
+
+Descriptive Statistics
+
+                      scenario Mean       Std. Deviation N   
+ rr_mean_latency_ms   S1       345.43020  156.364099     30  
+                      S2       412.46440  144.843109     30  
+                      S3       289.48683  110.456533     30  
+                      S4       1895.54203 315.753704     30  
+                      S5       601.26410  80.692845      30  
+                      Total    708.83751  630.432386     150 
+ ll_mean_latency_ms   S1       331.75293  176.774476     30  
+                      S2       418.74583  169.785998     30  
+                      S3       289.43707  116.277195     30  
+                      S4       729.00573  270.723458     30  
+                      S5       452.72380  94.103747      30  
+                      Total    444.33307  232.717893     150 
+ ft_mean_latency_ms   S1       388.75207  181.727859     30  
+                      S2       469.98923  184.268469     30  
+                      S3       363.23030  123.716948     30  
+                      S4       1720.55397 324.053868     30  
+                      S5       944.89700  82.401602      30  
+                      Total    777.48451  553.626887     150 
+ prop_mean_latency_ms S1       357.95790  155.293992     30  
+                      S2       431.65783  177.795963     30  
+                      S3       346.23227  191.355010     30  
+                      S4       395.06250  235.038866     30  
+                      S5       591.91217  218.240190     30  
+                      Total    424.56453  214.354426     150 
+
+Multivariate Tests(a)
+
+ Effect           Value F        Hypothes Error df Sig. Partial Noncen Observed 
+                                 is df                  Eta     t.     Power(b) 
+                                                        Squared Parame          
+                                                                ter             
+ algorith Pillai' .794  183.683( 3.000    143.000  .000 .794    551.04 1.000    
+ m        s Trace       c)                                      8               
+          Wilks'  .206  183.683( 3.000    143.000  .000 .794    551.04 1.000    
+          Lambda        c)                                      8               
+          Hotelli 3.853 183.683( 3.000    143.000  .000 .794    551.04 1.000    
+          ng's          c)                                      8               
+          Trace                                                                 
+          Roy's   3.853 183.683( 3.000    143.000  .000 .794    551.04 1.000    
+          Largest       c)                                      8               
+          Root                                                                  
+ algorith Pillai' 1.177 23.420   12.000   435.000  .000 .392    281.04 1.000    
+ m *      s Trace                                               1               
+ scenario Wilks'  .073  53.377   12.000   378.634  .000 .582    528.06 1.000    
+          Lambda                                                4               
+          Hotelli 9.301 109.803  12.000   425.000  .000 .756    1317.6 1.000    
+          ng's                                                  31              
+          Trace                                                                 
+          Roy's   8.917 323.239( 4.000    145.000  .000 .899    1292.9 1.000    
+          Largest       d)                                      54              
+          Root                                                                  
+a Design: Intercept + scenario  Within Subjects Design: algorithm
+b Computed using alpha = .050
+c Exact statistic
+d The statistic is an upper bound on F that yields a lower bound on the significance level.
+
+Mauchly's Test of Sphericity(a)
+Measure MEASURE_1 
+
+ Within Subjects Mauchly's Approx.    df Sig. Epsilon(b)                        
+ Effect          W         Chi-Square         Greenhous Huynh-Feldt Lower-bound 
+                                              e-Geisser                         
+ algorithm       .970      4.364      5  .498 .979      1.000       .333        
+Tests the null hypothesis that the error covariance matrix of the orthonormalized transformed dependent variables is proportional to an identity matrix.
+a Design: Intercept + scenario  Within Subjects Design: algorithm
+b May be used to adjust the degrees of freedom for the averaged tests of significance. Corrected tests are displayed in the Tests of Within-Subjects Effects table.
+
+Tests of Within-Subjects Effects
+Measure MEASURE_1 
+
+ Source           Type    df      Mean     F       Sig. Partial Noncen Observed 
+                  III Sum         Square                Eta     t.     Power(a) 
+                  of                                    Squared Parame          
+                  Squares                                       ter             
+ algorith Spheric 1467822 3       4892741. 175.874 .000 .548    527.62 1.000    
+ m        ity     4.724           575                           3               
+          Assumed                                                               
+          Greenho 1467822 2.938   4995645. 175.874 .000 .548    516.75 1.000    
+          use-Gei 4.724           748                           5               
+          sser                                                                  
+          Huynh-F 1467822 3.000   4892741. 175.874 .000 .548    527.62 1.000    
+          eldt    4.724           575                           3               
+          Lower-b 1467822 1.000   14678224 175.874 .000 .548    175.87 1.000    
+          ound    4.724           .724                          4               
+ algorith Spheric 3822395 12      3185329. 114.500 .000 .760    1373.9 1.000    
+ m *      ity     0.399           200                           98              
+ scenario Assumed                                                               
+          Greenho 3822395 11.753  3252323. 114.500 .000 .760    1345.6 1.000    
+          use-Gei 0.399           065                           95              
+          sser                                                                  
+          Huynh-F 3822395 12.000  3185329. 114.500 .000 .760    1373.9 1.000    
+          eldt    0.399           200                           98              
+          Lower-b 3822395 4.000   9555987. 114.500 .000 .760    457.99 1.000    
+          ound    0.399           600                           9               
+ Error(al Spheric 1210149 435     27819.51                                      
+ gorithm) ity     0.435           8                                             
+          Assumed                                                               
+          Greenho 1210149 426.040 28404.61                                      
+          use-Gei 0.435           9                                             
+          sser                                                                  
+          Huynh-F 1210149 435.000 27819.51                                      
+          eldt    0.435           8                                             
+          Lower-b 1210149 145.000 83458.55                                      
+          ound    0.435           5                                             
+a Computed using alpha = .050
+
+Tests of Within-Subjects Contrasts
+Measure MEASURE_1 
+
+ Source    algorithm Type    df  Mean      F       Sig. Partial Noncent Observe 
+                     III Sum     Square                 Eta     .       d       
+                     of                                 Squared Paramet Power(a 
+                     Squares                                    er      )       
+ algorithm Linear    2025407 1   2025407.3 64.659  .000 .308    64.659  1.000   
+                     .329        29                                             
+           Quadratic 293149. 1   293149.03 10.779  .001 .069    10.779  .903    
+                     039         9                                              
+           Cubic     1235966 1   12359668. 495.599 .000 .774    495.599 1.000   
+                     8.356       356                                            
+ algorithm Linear    1689720 4   4224300.9 134.856 .000 .788    539.425 1.000   
+ *                   3.906       76                                             
+ scenario  Quadratic 229112. 4   57278.082 2.106   .083 .055    8.425   .614    
+                     329                                                        
+           Cubic     2109763 4   5274408.5 211.494 .000 .854    845.975 1.000   
+                     4.164       41                                             
+ Error(alg Linear    4542046 145 31324.461                                      
+ orithm)             .855                                                       
+           Quadratic 3943313 145 27195.268                                      
+                     .860                                                       
+           Cubic     3616129 145 24938.826                                      
+                     .720                                                       
+a Computed using alpha = .050
+
+Tests of Between-Subjects Effects
+Measure MEASURE_1 
+Transformed Variable Average 
+
+ Source    Type III  df  Mean       F        Sig. Partial   Noncent.  Observed  
+           Sum of        Square                   Eta       Parameter Power(a)  
+           Squares                                Squared                       
+ Intercept 208014732 1   208014732. 3566.836 .000 .961      3566.836  1.000     
+           .047          047                                                    
+ scenario  61022208. 4   15255552.1 261.588  .000 .878      1046.350  1.000     
+           475           19                                                     
+ Error     8456271.7 145 58319.115                                              
+           04                                                                   
+a Computed using alpha = .050
+
+Estimated Marginal Means
+scenario * algorithm
+Estimates
+Measure MEASURE_1 
+
+ scenario algorithm Mean     Std.   95% Confidence Interval 
+                             Error  Lower Bound Upper Bound 
+ S1       1         345.430  33.050 280.109     410.751     
+          2         331.753  32.223 268.066     395.439     
+          3         388.752  35.971 317.657     459.847     
+          4         357.958  36.076 286.656     429.260     
+ S2       1         412.464  33.050 347.143     477.786     
+          2         418.746  32.223 355.059     482.432     
+          3         469.989  35.971 398.894     541.084     
+          4         431.658  36.076 360.356     502.960     
+ S3       1         289.487  33.050 224.166     354.808     
+          2         289.437  32.223 225.751     353.124     
+          3         363.230  35.971 292.135     434.325     
+          4         346.232  36.076 274.930     417.534     
+ S4       1         1895.542 33.050 1830.221    1960.863    
+          2         729.006  32.223 665.319     792.692     
+          3         1720.554 35.971 1649.459    1791.649    
+          4         395.063  36.076 323.761     466.364     
+ S5       1         601.264  33.050 535.943     666.585     
+          2         452.724  32.223 389.037     516.410     
+          3         944.897  35.971 873.802     1015.992    
+          4         591.912  36.076 520.610     663.214     
+
+Pairwise Comparisons
+Measure MEASURE_1 
+
+ scenario (I)       (J)       Mean       Std.   Sig.(a) 95% Confidence Interval 
+          algorithm algorithm Difference Error          for Difference(a)       
+                              (I-J)                     Lower Bound Upper Bound 
+ S1       1         2         13.677     43.361 1.000   -102.310    129.665     
+                    3         -43.322    45.830 1.000   -165.914    79.270      
+                    4         -12.528    45.771 1.000   -134.963    109.907     
+          2         1         -13.677    43.361 1.000   -129.665    102.310     
+                    3         -56.999    40.693 .981    -165.849    51.851      
+                    4         -26.205    40.621 1.000   -134.865    82.455      
+          3         1         43.322     45.830 1.000   -79.270     165.914     
+                    2         56.999     40.693 .981    -51.851     165.849     
+                    4         30.794     41.789 1.000   -80.988     142.576     
+          4         1         12.528     45.771 1.000   -109.907    134.963     
+                    2         26.205     40.621 1.000   -82.455     134.865     
+                    3         -30.794    41.789 1.000   -142.576    80.988      
+ S2       1         2         -6.281     43.361 1.000   -122.269    109.706     
+                    3         -57.525    45.830 1.000   -180.117    65.067      
+                    4         -19.193    45.771 1.000   -141.628    103.242     
+          2         1         6.281      43.361 1.000   -109.706    122.269     
+                    3         -51.243    40.693 1.000   -160.094    57.607      
+                    4         -12.912    40.621 1.000   -121.572    95.748      
+          3         1         57.525     45.830 1.000   -65.067     180.117     
+                    2         51.243     40.693 1.000   -57.607     160.094     
+                    4         38.331     41.789 1.000   -73.451     150.113     
+          4         1         19.193     45.771 1.000   -103.242    141.628     
+                    2         12.912     40.621 1.000   -95.748     121.572     
+                    3         -38.331    41.789 1.000   -150.113    73.451      
+ S3       1         2         .050       43.361 1.000   -115.938    116.037     
+                    3         -73.743    45.830 .659    -196.335    48.848      
+                    4         -56.745    45.771 1.000   -179.180    65.690      
+          2         1         -.050      43.361 1.000   -116.037    115.938     
+                    3         -73.793    40.693 .431    -182.643    35.057      
+                    4         -56.795    40.621 .985    -165.455    51.865      
+          3         1         73.743     45.830 .659    -48.848     196.335     
+                    2         73.793     40.693 .431    -35.057     182.643     
+                    4         16.998     41.789 1.000   -94.784     128.780     
+          4         1         56.745     45.771 1.000   -65.690     179.180     
+                    2         56.795     40.621 .985    -51.865     165.455     
+                    3         -16.998    41.789 1.000   -128.780    94.784      
+ S4       1         2         1166.536(* 43.361 .000    1050.549    1282.524    
+                              )                                                 
+                    3         174.988(*) 45.830 .001    52.396      297.580     
+                    4         1500.480(* 45.771 .000    1378.045    1622.915    
+                              )                                                 
+          2         1         -1166.536( 43.361 .000    -1282.524   -1050.549   
+                              *)                                                
+                    3         -991.548(* 40.693 .000    -1100.398   -882.698    
+                              )                                                 
+                    4         333.943(*) 40.621 .000    225.283     442.603     
+          3         1         -174.988(* 45.830 .001    -297.580    -52.396     
+                              )                                                 
+                    2         991.548(*) 40.693 .000    882.698     1100.398    
+                    4         1325.491(* 41.789 .000    1213.710    1437.273    
+                              )                                                 
+          4         1         -1500.480( 45.771 .000    -1622.915   -1378.045   
+                              *)                                                
+                    2         -333.943(* 40.621 .000    -442.603    -225.283    
+                              )                                                 
+                    3         -1325.491( 41.789 .000    -1437.273   -1213.710   
+                              *)                                                
+ S5       1         2         148.540(*) 43.361 .005    32.553      264.528     
+                    3         -343.633(* 45.830 .000    -466.225    -221.041    
+                              )                                                 
+                    4         9.352      45.771 1.000   -113.083    131.787     
+          2         1         -148.540(* 43.361 .005    -264.528    -32.553     
+                              )                                                 
+                    3         -492.173(* 40.693 .000    -601.023    -383.323    
+                              )                                                 
+                    4         -139.188(* 40.621 .005    -247.848    -30.528     
+                              )                                                 
+          3         1         343.633(*) 45.830 .000    221.041     466.225     
+                    2         492.173(*) 40.693 .000    383.323     601.023     
+                    4         352.985(*) 41.789 .000    241.203     464.767     
+          4         1         -9.352     45.771 1.000   -131.787    113.083     
+                    2         139.188(*) 40.621 .005    30.528      247.848     
+                    3         -352.985(* 41.789 .000    -464.767    -241.203    
+                              )                                                 
+Based on estimated marginal means
+a Adjustment for multiple comparisons: Bonferroni.
+* The mean difference is significant at the .050 level.
+
+Multivariate Tests
+
+ scenario         Value  F        Hypothes Error df Sig. Partial Noncent Observ 
+                                  is df                  Eta     .       ed     
+                                                         Squared Paramet Power( 
+                                                                 er      a)     
+ S1       Pillai' .014   .672(b)  3.000    143.000  .571 .014    2.015   .189   
+          s trace                                                               
+          Wilks'  .986   .672(b)  3.000    143.000  .571 .014    2.015   .189   
+          lambda                                                                
+          Hotelli .014   .672(b)  3.000    143.000  .571 .014    2.015   .189   
+          ng's                                                                  
+          trace                                                                 
+          Roy's   .014   .672(b)  3.000    143.000  .571 .014    2.015   .189   
+          largest                                                               
+          root                                                                  
+ S2       Pillai' .014   .697(b)  3.000    143.000  .556 .014    2.090   .195   
+          s trace                                                               
+          Wilks'  .986   .697(b)  3.000    143.000  .556 .014    2.090   .195   
+          lambda                                                                
+          Hotelli .015   .697(b)  3.000    143.000  .556 .014    2.090   .195   
+          ng's                                                                  
+          trace                                                                 
+          Roy's   .015   .697(b)  3.000    143.000  .556 .014    2.090   .195   
+          largest                                                               
+          root                                                                  
+ S3       Pillai' .031   1.539(b) 3.000    143.000  .207 .031    4.618   .399   
+          s trace                                                               
+          Wilks'  .969   1.539(b) 3.000    143.000  .207 .031    4.618   .399   
+          lambda                                                                
+          Hotelli .032   1.539(b) 3.000    143.000  .207 .031    4.618   .399   
+          ng's                                                                  
+          trace                                                                 
+          Roy's   .032   1.539(b) 3.000    143.000  .207 .031    4.618   .399   
+          largest                                                               
+          root                                                                  
+ S4       Pillai' .923   573.516( 3.000    143.000  .000 .923    1720.54 1.000  
+          s trace        b)                                      7              
+          Wilks'  .077   573.516( 3.000    143.000  .000 .923    1720.54 1.000  
+          lambda         b)                                      7              
+          Hotelli 12.032 573.516( 3.000    143.000  .000 .923    1720.54 1.000  
+          ng's           b)                                      7              
+          trace                                                                 
+          Roy's   12.032 573.516( 3.000    143.000  .000 .923    1720.54 1.000  
+          largest        b)                                      7              
+          root                                                                  
+ S5       Pillai' .515   50.603(b 3.000    143.000  .000 .515    151.810 1.000  
+          s trace        )                                                      
+          Wilks'  .485   50.603(b 3.000    143.000  .000 .515    151.810 1.000  
+          lambda         )                                                      
+          Hotelli 1.062  50.603(b 3.000    143.000  .000 .515    151.810 1.000  
+          ng's           )                                                      
+          trace                                                                 
+          Roy's   1.062  50.603(b 3.000    143.000  .000 .515    151.810 1.000  
+          largest        )                                                      
+          root                                                                  
+Each F tests the multivariate simple effects of algorithm within each level combination of the other effects shown. These tests are based on the linearly independent pairwise comparisons among the estimated marginal means.
+a Computed using alpha = .050
+b Exact statistic
+
+Graph
+Notes
+
+ Output Created                           17-DEC-2026 11:10:40                  
+ Comments                                                                       
+ Input     Data                           D:\Project\Fault-Tolerant-Risk-Aware- 
+                                          Edge-AI-Orchestrator\analysis\preganp 
+                                          lus_comparison\base_vs_project_paired 
+                                          _spss.csv                             
+           Filter                         <none>                                
+           Weight                         <none>                                
+           Split File                     <none>                                
+           N of Rows in Working Data File 150                                   
+ Syntax                                   GRAPH /ERRORBAR(CI                    
+                                          95)=lat_red_vs_ft_pct                 
+                                          lat_red_vs_rr_pct p95_red_vs_ft_pct   
+                                          BY scenario.                          
+                                                                                
+ Resources Processor Time                 00:00:00.13                           
+           Elapsed Time                   00:00:00.13                           
+
+Descriptives
+Notes
+
+ Output Created                               17-DEC-2026 11:10:40              
+ Comments                                                                       
+ Input         Data                           D:\Project\Fault-Tolerant-Risk-Aw 
+                                              are-Edge-AI-Orchestrator\analysis 
+                                              \preganplus_comparison\base_vs_pr 
+                                              oject_paired_spss.csv             
+               Filter                         <none>                            
+               Weight                         <none>                            
+               Split File                     scenario                          
+               N of Rows in Working Data File 150                               
+ Missing Value Definition of Missing          User defined missing values are   
+ Handling                                     treated as missing.               
+               Cases Used                     All non-missing data are used.    
+ Syntax                                       DESCRIPTIVES                      
+                                              VARIABLES=lat_red_vs_ft_pct       
+                                              lat_red_vs_rr_pct                 
+                                              sla_diff_vs_ft_pp                 
+                                              acc_gain_vs_base_pp               
+                                                                                
+                                              /STATISTICS=MEAN STDDEV MIN MAX.  
+                                                                                
+ Resources     Processor Time                 00:00:00.00                       
+               Elapsed Time                   00:00:00.01                       
+
+Descriptive Statistics
+
+ scenario                     N  Minimum  Maximum Mean      Std. Deviation 
+ S1       lat_red_vs_ft_pct   30 -233.136 54.496  .04613    51.386301      
+          lat_red_vs_rr_pct   30 -194.270 64.766  -16.87230 58.829242      
+          sla_diff_vs_ft_pp   30 -66.67   25.00   1.3887    18.05795       
+          acc_gain_vs_base_pp 30 -16.67   16.67   1.6663    7.05705        
+          Valid N (listwise)  30                                           
+ S2       lat_red_vs_ft_pct   30 -129.518 71.233  1.08653   42.098377      
+          lat_red_vs_rr_pct   30 -107.096 53.085  -6.98360  33.267842      
+          sla_diff_vs_ft_pp   30 -33.33   66.67   3.0557    19.99516       
+          acc_gain_vs_base_pp 30 -8.33    25.00   3.3327    7.45220        
+          Valid N (listwise)  30                                           
+ S3       lat_red_vs_ft_pct   30 -113.597 50.707  2.80900   41.771874      
+          lat_red_vs_rr_pct   30 -193.012 67.274  -24.98710 62.421346      
+          sla_diff_vs_ft_pp   30 -41.67   33.33   2.7780    15.21403       
+          acc_gain_vs_base_pp 30 -8.33    25.00   .8340     9.11405        
+          Valid N (listwise)  30                                           
+ S4       lat_red_vs_ft_pct   30 47.164   90.717  77.34020  12.037956      
+          lat_red_vs_rr_pct   30 36.475   93.693  78.20310  14.116663      
+          sla_diff_vs_ft_pp   30 -8.33    66.67   18.3340   16.43580       
+          acc_gain_vs_base_pp 30 -16.67   16.67   .8333     7.04012        
+          Valid N (listwise)  30                                           
+ S5       lat_red_vs_ft_pct   30 -27.689  79.173  36.37687  25.535753      
+          lat_red_vs_rr_pct   30 -86.398  65.068  .71023    36.815804      
+          sla_diff_vs_ft_pp   30 -58.33   58.33   12.5007   23.23761       
+          acc_gain_vs_base_pp 30 -16.67   16.67   2.7770    7.03435        
+          Valid N (listwise)  30                                           
+
+T-Test
+Notes
+
+ Output Created                               17-DEC-2026 11:10:40              
+ Comments                                                                       
+ Input         Data                           D:\Project\Fault-Tolerant-Risk-Aw 
+                                              are-Edge-AI-Orchestrator\analysis 
+                                              \preganplus_comparison\base_vs_pr 
+                                              oject_paired_spss.csv             
+               Filter                         <none>                            
+               Weight                         <none>                            
+               Split File                     scenario                          
+               N of Rows in Working Data File 150                               
+ Missing Value Definition of Missing          User defined missing values are   
+ Handling                                     treated as missing.               
+               Cases Used                     Statistics for each analysis are  
+                                              based on the cases with no        
+                                              missing or out-of-range data for  
+                                              any variable in the analysis.     
+ Syntax                                       T-TEST /TESTVAL=7.0               
+                                              /VARIABLES=lat_red_vs_ft_pct      
+                                              lat_red_vs_rr_pct.                
+                                                                                
+ Resources     Processor Time                 00:00:00.00                       
+               Elapsed Time                   00:00:00.01                       
+
+One-Sample Statistics
+
+ scenario                   N  Mean      Std. Deviation Std. Error Mean 
+ S1       lat_red_vs_ft_pct 30 .04613    51.386301      9.381812        
+          lat_red_vs_rr_pct 30 -16.87230 58.829242      10.740701       
+ S2       lat_red_vs_ft_pct 30 1.08653   42.098377      7.686077        
+          lat_red_vs_rr_pct 30 -6.98360  33.267842      6.073849        
+ S3       lat_red_vs_ft_pct 30 2.80900   41.771874      7.626466        
+          lat_red_vs_rr_pct 30 -24.98710 62.421346      11.396526       
+ S4       lat_red_vs_ft_pct 30 77.34020  12.037956      2.197820        
+          lat_red_vs_rr_pct 30 78.20310  14.116663      2.577338        
+ S5       lat_red_vs_ft_pct 30 36.37687  25.535753      4.662169        
+          lat_red_vs_rr_pct 30 .71023    36.815804      6.721615        
+
+One-Sample Test
+
+ scenario                   Test Value = 7.0                                    
+                            t      df Sig.       Mean       95% Confidence      
+                                      (2-tailed) Difference Interval of the     
+                                                            Difference          
+                                                            Lower      Upper    
+ S1       lat_red_vs_ft_pct -.741  29 .465       -6.953867  -26.14183  12.23409 
+          lat_red_vs_rr_pct -2.223 29 .034       -23.872300 -45.83950  -1.90510 
+ S2       lat_red_vs_ft_pct -.769  29 .448       -5.913467  -21.63326  9.80633  
+          lat_red_vs_rr_pct -2.302 29 .029       -13.983600 -26.40602  -1.56118 
+ S3       lat_red_vs_ft_pct -.550  29 .587       -4.191000  -19.78887  11.40687 
+          lat_red_vs_rr_pct -2.807 29 .009       -31.987100 -55.29561  -8.67859 
+ S4       lat_red_vs_ft_pct 32.005 29 .000       70.340200  65.84515   74.83525 
+          lat_red_vs_rr_pct 27.627 29 .000       71.203100  65.93185   76.47435 
+ S5       lat_red_vs_ft_pct 6.301  29 .000       29.376867  19.84166   38.91207 
+          lat_red_vs_rr_pct -.936  29 .357       -6.289767  -20.03701  7.45748  
+

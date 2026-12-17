@@ -1,0 +1,27 @@
+variable_name,spss_format,type,description
+paired_block_id,A24,string,Matched scenario x seed experimental block ID (N=150)
+seed,F8.0,integer,Random seed (0-29)
+scenario,A8,string,Fault scenario (S1-S5)
+rr_mean_latency_ms,F12.3,real,Project ROUND_ROBIN mean latency (ms)
+ll_mean_latency_ms,F12.3,real,Project LEAST_LOADED mean latency (ms)
+ft_mean_latency_ms,F12.3,real,Project FIXED_THRESHOLD mean latency (ms)
+prop_mean_latency_ms,F12.3,real,Project PROPOSED_RISK_AWARE mean latency (ms)
+prop_p95_latency_ms,F12.3,real,Project PROPOSED_RISK_AWARE 95th-percentile latency (ms)
+ft_p95_latency_ms,F12.3,real,Project FIXED_THRESHOLD 95th-percentile latency (ms)
+rr_sla_viol_pct,F8.2,real,Project ROUND_ROBIN SLA violation rate (%)
+ll_sla_viol_pct,F8.2,real,Project LEAST_LOADED SLA violation rate (%)
+ft_sla_viol_pct,F8.2,real,Project FIXED_THRESHOLD SLA violation rate (%)
+prop_sla_viol_pct,F8.2,real,Project PROPOSED_RISK_AWARE SLA violation rate (%)
+baseline_acc_pct,F8.2,real,Project baseline inference accuracy (%)
+prop_acc_pct,F8.2,real,Project PROPOSED_RISK_AWARE inference accuracy (%)
+lat_red_vs_ft_pct,F10.3,real,Latency reduction of PROPOSED_RISK_AWARE vs FIXED_THRESHOLD (%)
+lat_red_vs_rr_pct,F10.3,real,Latency reduction of PROPOSED_RISK_AWARE vs ROUND_ROBIN (%)
+p95_red_vs_ft_pct,F10.3,real,Tail P95 latency reduction of PROPOSED_RISK_AWARE vs FIXED_THRESHOLD (%)
+sla_diff_vs_ft_pp,F8.2,real,Absolute SLA violation reduction vs FIXED_THRESHOLD (percentage points)
+sla_diff_vs_rr_pp,F8.2,real,Absolute SLA violation reduction vs ROUND_ROBIN (percentage points)
+sla_red_vs_ft_pct,F10.3,real,Relative SLA reduction vs FIXED_THRESHOLD (%); SYSMIS when ft_sla_viol_pct==0
+sla_red_vs_rr_pct,F10.3,real,Relative SLA reduction vs ROUND_ROBIN (%); SYSMIS when rr_sla_viol_pct==0
+acc_gain_vs_base_pp,F8.2,real,Inference accuracy gain of PROPOSED_RISK_AWARE over baselines (pp)
+base_preganplus_rt_gain_pct,F8.3,real,"Published PreGAN+ response-time reduction benchmark (7.0%, p. 2)"
+base_preganplus_slo_pct,F8.2,real,"Published PreGAN+ SLO violation benchmark (5.68%, p. 13)"
+base_preganplus_slo_gain_pct,F8.3,real,"Published PreGAN+ SLO reduction benchmark vs CMODLB (20.8%, p. 13)"

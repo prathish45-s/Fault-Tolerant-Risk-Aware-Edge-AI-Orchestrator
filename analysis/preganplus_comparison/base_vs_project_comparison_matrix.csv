@@ -1,0 +1,11 @@
+method_id,study_group,study_code,is_proposed_model,n_runs,mean_latency_ms,p95_latency_ms,lat_red_vs_study_base_pct,slo_sla_violation_pct,slo_red_vs_study_base_pct,fault_detect_acc_pct,fault_f1_pct,fault_diag_hr100_pct,fault_diag_ndcg100_pct,task_inference_acc_pct,completion_rate_pct,s5_recovery_success_pct,s5_recovery_time_ms,broker_cpu_pct,broker_ram_gb,overhead_ratio,improvement_ratio_pct,energy_kwhr,notes
+DFTM,PreGANPlus_Base,1,0,5,,,,,,87.31,80.54,51.29,46.73,,,,,,,0.0413,37.83,,"DeFog 16-RPi 100x300s intervals (Tuli et al., IEEE TMC)"
+ECLB,PreGANPlus_Base,1,0,5,,,,,,94.13,83.29,49.13,52.39,,,,,,,0.1028,59.12,,"DeFog 16-RPi 100x300s intervals (Tuli et al., IEEE TMC)"
+PCFT,PreGANPlus_Base,1,0,5,,,,,,89.13,84.95,59.82,56.71,,,,,,,0.0913,68.24,,"DeFog 16-RPi 100x300s intervals (Tuli et al., IEEE TMC)"
+CMODLB,PreGANPlus_Base,1,0,5,,,,7.17,,91.28,86.05,63.09,54.32,,,,,,,0.2123,72.83,,"DeFog 16-RPi 100x300s intervals (Tuli et al., IEEE TMC)"
+PreGAN,PreGANPlus_Base,1,1,5,,,,6.21,13.40,96.35,88.68,62.32,58.98,,,,,28.0,4.30,0.1617,76.05,9.0121,"DeFog 16-RPi 100x300s intervals (Tuli et al., IEEE TMC)"
+PreGAN+,PreGANPlus_Base,1,1,5,,,7.00,5.68,20.80,98.13,90.63,67.28,61.09,,,,,56.0,16.20,0.2902,90.14,8.8721,"DeFog 16-RPi 100x300s intervals (Tuli et al., IEEE TMC)"
+ROUND_ROBIN,Proposed_Project,2,0,150,708.838,1989.688,8.83,22.17,15.29,,,,,86.00,100.00,87.93,4439.70,,,,,,final_600 S1-S5 PyTorch Oxford-IIIT Pet (energy NULL=not_measured)
+LEAST_LOADED,Proposed_Project,2,0,150,444.333,1143.479,42.85,17.89,31.63,,,,,86.00,100.00,92.86,4403.46,,,,,,final_600 S1-S5 PyTorch Oxford-IIIT Pet (energy NULL=not_measured)
+FIXED_THRESHOLD,Proposed_Project,2,0,150,777.484,2251.663,0.00,26.17,0.00,,,,,86.00,100.00,98.89,4600.12,,,,,,final_600 S1-S5 PyTorch Oxford-IIIT Pet (energy NULL=not_measured)
+PROPOSED_RISK_AWARE,Proposed_Project,2,1,150,424.564,940.001,45.39,18.56,29.09,,,,,87.89,100.00,98.72,4643.64,,,,,,final_600 S1-S5 PyTorch Oxford-IIIT Pet (energy NULL=not_measured)
