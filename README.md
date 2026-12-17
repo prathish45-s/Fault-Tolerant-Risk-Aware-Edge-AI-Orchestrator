@@ -13,7 +13,9 @@ A fault-tolerant, risk-aware multi-action orchestrator for continuous PyTorch im
   - `experiments/results/final_600/` — Validated 600-run research dataset (`run_metrics_long.csv`, `task_events.csv`, `recovery_events.csv`, `experiment_metadata.json`, `integrity_validation.json`).
   - `experiments/results/validation_40/` — Validated 40-run pre-flight dataset.
 - `analysis/SPSS/final_600/` contains the converter, 150 matched rows covering all 600 runs, dictionary, syntax and Viewer output.
-- `analysis/SPSS/comparison/` contains the six-chart demo. Open `six_graphs.spv` for static charts or run `synthetic_demo.sps` from that folder with `synthetic_demo.sav`. Run `python analysis/SPSS/comparison/generate.py` with pandas, matplotlib and pyreadstat to rebuild the CSV, SAV and SPV. The PreGAN+ placeholder resamples other baselines within each scenario (seed 2026). Only the proposed series is measured. Do not use these demo charts as evidence of PreGAN+ performance.
+- `analysis/SPSS/comparison/` compares the proposed scheduler with Least Loaded, the lowest-mean-latency baseline in final_600. Both have 30 runs per scenario across five scenarios. Open `six_graphs.spv` for static figures. To create editable plots, run `measured.sps` with the working directory set to the folder containing `measured.sav`. The syntax uses SPSS defaults. Run `python analysis/SPSS/comparison/generate.py` with pandas, matplotlib and pyreadstat to rebuild the CSV, SAV and Viewer figures.
+
+**Literature context.** Tuli, Casale and Jennings, *PreGAN+*, IEEE Transactions on Mobile Computing (2024), introduction and Fig. 11 discussion, report up to 7% shorter response time and 13.9% fewer migrations relative to their study baselines, and a 5.68% SLO violation rate on DeFog. These numbers are annotations only. The project did not run PreGAN+ on Oxford-IIIT Pet. No head-to-head performance claim follows from the two studies.
 - `src/` & `server.ts` — React/TypeScript + Express frontend dashboard.
 - `docs/` — Architecture notes, audit reports, and [FINAL_600_RUN_EXPERIMENT_REPORT.md](docs/FINAL_600_RUN_EXPERIMENT_REPORT.md).
 

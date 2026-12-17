@@ -1,12 +1,10 @@
-"""Descriptive graph demo only. No PreGAN+ measurements or estimated effects."""
+"""Build six measured charts. Paper annotations are separate literature references."""
 
 from pathlib import Path
 from io import BytesIO
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile, ZIP_DEFLATED
 
-
-import random
 
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -23,11 +21,11 @@ def save_viewer(folder, figures):
                 "heading",
                 {
                     "xmlns": "http://xml.spss.com/spss/viewer/viewer-tree",
-                    "creator": "Edge AI graph demo",
+                    "creator": "Edge AI results",
                     "creator-version": "21",
                 },
             )
-            ET.SubElement(root, "label").text = "Synthetic PreGAN+ demo"
+            ET.SubElement(root, "label").text = "Measured scheduler comparison"
             item = ET.SubElement(root, "container", visibility="visible")
             ET.SubElement(item, "label").text = f"{number}. {title}"
             ET.SubElement(item, "object", type="unknown", uri=name)
@@ -44,172 +42,135 @@ source = (
     out.parents[2]
     / "edge-ai-orchestrator/experiments/results/final_600/run_metrics_long.csv"
 )
-runs = pd.read_csv(source).sort_values(["scenario", "algorithm", "seed"])
+runs = pd.read_csv(source)
+systems = {"LEAST_LOADED": "Least Loaded", "PROPOSED_RISK_AWARE": "Proposed"}
+labels = list(systems.values())
+scenarios = ["Normal", "CPU load", "RAM pressure", "Network delay", "Node failure"]
+lat = "mean_latency_ms"
 metrics = [
-    "mean_latency_ms",
+    lat,
     "sla_violation_rate_pct",
     "migration_count",
     "throughput_tasks_per_sec",
     "recovery_time_ms",
 ]
-scenarios = ["S1", "S2", "S3", "S4", "S5"]
-rng = random.Random(2026)
-labels = ["Proposed (measured)", "PreGAN+ (synthetic placeholder)"]
-parts = []
-for scenario in scenarios:
-    block = runs[runs.scenario == scenario]
-    original = block[block.algorithm == "PROPOSED_RISK_AWARE"]
-    pool = block[
-        block.algorithm.isin(["ROUND_ROBIN", "LEAST_LOADED", "FIXED_THRESHOLD"])
-    ]
-    assert original.seed.tolist() == list(range(30)) and len(pool) == 90
-    sample = pool.iloc[rng.choices(range(len(pool)), k=30)]
-    for label, rows in zip(labels, [original, sample]):
-        parts.append(rows[["scenario", "run_id", *metrics]].assign(series=label))
-data = pd.concat(parts, ignore_index=True).rename(columns={"run_id": "source_run"})
-data.to_csv(out / "synthetic_demo.csv", index=False)
-sav = out / "synthetic_demo.sav"
+data = runs.loc[
+    runs.algorithm.isin(systems), ["run_id", "scenario", "seed", "algorithm", *metrics]
+].copy()
+data["series"] = data.pop("algorithm").map(systems)
+data = data.sort_values(["scenario", "seed", "series"]).reset_index(drop=True)
+expected = {
+    (f"S{i}", seed, label)
+    for i in range(1, 6)
+    for seed in range(30)
+    for label in labels
+}
+assert len(data) == 300 and set(zip(data.scenario, data.seed, data.series)) == expected
+assert not data[metrics[:-1]].isna().any().any()
+data.to_csv(out / "measured.csv", index=False)
+sav = out / "measured.sav"
 pyreadstat.write_sav(
     data,
     str(sav),
-    file_label="DEMO ONLY - PreGAN+ synthetic placeholder",
+    file_label="Measured scheduler results from final_600",
+    variable_value_labels={
+        "scenario": {f"S{i}": s for i, s in enumerate(scenarios, 1)}
+    },
     variable_measure={m: "scale" for m in metrics},
 )
 check, _ = pyreadstat.read_sav(str(sav))
 pd.testing.assert_frame_equal(data, check, check_dtype=False)
-labels.reverse()
-colors = ["#b95616", "#006e75"]
-names = [
-    "Normal operation",
-    "CPU overload",
-    "Memory pressure",
-    "Network degradation",
-    "Node failure",
-]
-latency = "mean_latency_ms"
+
+# Tuli, Casale and Jennings (2024), PreGAN+, introduction and Fig. 11.
 charts = [
     (
         "Mean latency",
-        latency,
-        " ms",
+        lat,
+        "Latency (ms)",
         2,
-        "Average time per task across all five scenarios. Lower is faster.",
+        "PreGAN+ reports up to 7% shorter response time against its own baselines.",
     ),
     (
         "Response time by scenario",
-        latency,
-        " ms",
-        2,
-        "Each pair shows the average time per task in one condition.",
+        lat,
+        "Mean response time (ms)",
+        1,
+        "Each point averages 30 runs. Lines connect distinct scenarios, not time steps.",
     ),
     (
         "SLA violation rate",
-        "sla_violation_rate_pct",
-        "%",
+        metrics[1],
+        "Missed deadlines (%)",
         2,
-        "Share of tasks that missed their deadline. Lower is better.",
+        "PreGAN+ reports 5.68% SLO violations on DeFog with different deadlines.",
     ),
     (
         "Task migration count",
-        "migration_count",
-        "",
+        metrics[2],
+        "Total migrations",
         0,
-        "Total task moves across 150 runs per series.",
+        "PreGAN+ reports 13.9% fewer migrations relative to its own study baseline.",
     ),
     (
         "Throughput",
-        "throughput_tasks_per_sec",
-        " tasks/s",
+        metrics[3],
+        "Tasks per second",
         3,
-        "Average tasks processed per second. Higher is faster.",
+        "Higher values mean more completed tasks per second.",
     ),
     (
         "Fault recovery time",
-        "recovery_time_ms",
-        " ms",
+        metrics[4],
+        "Mean recovery time (ms)",
         2,
-        "Average after node failure. Only runs with recorded recovery times count.",
+        "Only runs with recorded recovery times are included. Missing times are excluded.",
     ),
 ]
 figures = []
-for i, (title, col, unit, places, caption) in enumerate(charts, 1):
-    grouped = i == 2
-    fig, ax = plt.subplots(figsize=(10, 7 if grouped else 4))
-    fig.subplots_adjust(
-        left=0.245,
-        right=0.975,
-        top=0.76 if grouped else 0.65,
-        bottom=0.13 if grouped else 0.18,
-    )
-    fig.text(
-        0.035, 0.91, f"{i:02}   {title}", fontsize=20, weight="bold", color="#132d44"
-    )
-    fig.text(0.035, 0.83 if grouped else 0.80, caption, fontsize=12, color="#40556a")
-    groups = list(data.groupby("scenario")) if grouped else [("all", data)]
-    bars = []
-    for k, (_, block) in enumerate(groups):
+colors = ["#2867b2", "#b32342"]
+for i, (title, key, axis, places, note) in enumerate(charts, 1):
+    fig, ax = plt.subplots(figsize=(9, 5.2))
+    fig.subplots_adjust(left=0.14, right=0.96, top=0.82, bottom=0.26)
+    fig.text(0.5, 0.92, f"Fig. {i}   {title}", ha="center", weight="bold", fontsize=16)
+    ax.set_ylabel(axis, weight="bold")
+    ax.spines[["top", "right", "left"]].set_visible(False)
+    ax.grid(axis="y", color="#d1d7de")
+    ax.set_axisbelow(True)
+    if i == 2:
         for j, label in enumerate(labels):
-            values = block.loc[block.series == label, col].dropna()
-            value = values.sum() if i == 4 else values.mean()
-            name = ["PreGAN+ (synthetic)", "Proposed (measured)"][j]
-            if i == 6:
-                name += f"\n{len(values)} timed runs"
-            bars.append((k * 3 + j, name, value, j))
-    for y, name, value, j in bars:
-        ax.barh(y, value, height=0.72, color=colors[j])
-        ax.annotate(
-            f"{value:,.{places}f}{unit}",
-            (value, y),
-            xytext=(6, 0),
-            textcoords="offset points",
-            va="center",
-            fontsize=12,
-            weight="bold",
-        )
-    ax.set_xlim(0, max(b[2] for b in bars) * 1.32)
-    ax.invert_yaxis()
-    ax.axis("off")
-    if grouped:
-        for k, name in enumerate(names):
-            ax.text(
-                -0.025,
-                k * 3 + 0.5,
-                name,
-                transform=ax.get_yaxis_transform(),
-                ha="right",
-                va="center",
-                fontsize=12,
-            )
-        ax.legend(
-            ax.containers[:2],
-            [b[1] for b in bars[:2]],
-            loc="lower left",
-            bbox_to_anchor=(0, 0.99),
-            ncol=2,
-            frameon=False,
-            fontsize=11,
-        )
-    else:
-        for y, name, _, j in bars:
-            ax.text(
-                -0.025,
-                y,
-                name,
-                transform=ax.get_yaxis_transform(),
-                ha="right",
-                va="center",
-                fontsize=12,
+            vals = data[data.series == label].groupby("scenario")[key].mean()
+            ax.plot(
+                range(5),
+                vals,
+                marker=["o", "D"][j],
+                linestyle=["--", "-"][j],
                 color=colors[j],
+                label=label,
+                lw=2,
             )
-    fig.text(
-        0.035,
-        0.045,
-        "DEMO ONLY     PreGAN+ uses random samples from other schedulers. No PreGAN+ benchmark was run.",
-        fontsize=10,
-        color="#83451d",
+        ax.set_xticks(range(5), scenarios)
+        ax.legend(frameon=False, ncol=2, loc="upper left")
+        ax.set_ylim(0, 900)
+    else:
+        groups = data.groupby("series")[key]
+        vals = (groups.sum() if i == 4 else groups.mean()).reindex(labels)
+        ticks = (
+            [f"{label} (n = {groups.count()[label]})" for label in labels]
+            if i == 6
+            else labels
+        )
+        bars = ax.bar(ticks, vals, width=0.48, color=colors)
+        ax.bar_label(bars, fmt=f"%.{places}f", padding=5, weight="bold", fontsize=12)
+        ax.set_ylim(0, vals.max() * 1.2)
+    fig.text(0.5, 0.125, note, ha="center", fontsize=10)
+    footer = (
+        "Literature context only   |   Tuli et al. (2024), different testbed and workload"
+        if i in [1, 3, 4]
+        else "Oxford-IIIT Pet   |   Recorded project runs only"
     )
-    preview = BytesIO()
-    fig.savefig(preview, format="png", dpi=90)
-    figures.append((title, preview.getvalue()))
+    fig.text(0.5, 0.065, footer, ha="center", color="#455569", fontsize=10)
+    buf = BytesIO()
+    fig.savefig(buf, format="png", dpi=100)
+    figures.append((title, buf.getvalue()))
     plt.close(fig)
 save_viewer(out, figures)
