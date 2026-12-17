@@ -32,3 +32,6 @@ blob-report/
 .playwright-mcp/
 edge-ai-orchestrator/experiments/results/research_validation/playwright-artifacts/
 edge-ai-orchestrator/experiments/results/research_validation/frontend_e2e_report.json
+
+# Timestamped local Windows benchmark results
+/local_runs/

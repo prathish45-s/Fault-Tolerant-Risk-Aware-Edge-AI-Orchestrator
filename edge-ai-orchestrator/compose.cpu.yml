@@ -1,0 +1,10 @@
+# Docker Compose 2.24.4+. Use alongside docker-compose.yml.
+services:
+  edge-node-2:
+    environment:
+      HAS_GPU: "false"
+  edge-node-3:
+    gpus: !reset []
+    environment:
+      HAS_GPU: "false"
+      NVIDIA_VISIBLE_DEVICES: "void"

@@ -31,6 +31,17 @@ A fault-tolerant, risk-aware multi-action orchestrator for continuous PyTorch im
 
 ---
 
+## Windows launchers
+
+After the one-time setup below, start Docker Desktop in Linux container mode. Use Compose 2.30+ and Python 3.10–3.12. The launchers prefer the root `.venv` and otherwise use `python` on PATH. Install Node.js 22.12+ for React. Without npm, Streamlit still starts.
+
+- Double-click **run_project.bat** for the API (8000), Streamlit (8501), four agents and optional React dashboard (3000).
+- Double-click **run_project_200.bat** instead for the same stack plus a 200-run pilot. This requires both trained checkpoints and the test images from Step 2. It resets runtime state and injects faults, including stopping and restarting an agent. Leave the project idle during the experiment.
+
+Both launchers rebuild and recreate project containers, interrupting any active work. Use only one at a time. They select GPU mode if `nvidia-smi` is on PATH. For CPU-only Docker, run `set EDGE_GPU=0` in Command Prompt before launching the batch file from that window. Stop services with `docker compose down` from `edge-ai-orchestrator` and close the React terminal.
+
+The pilot runs all four project schedulers across five scenarios and seeds 0–9 with 12 tasks per run. Each launch creates a fresh `local_runs/pilot_200_YYYYMMDD_HHMMSS/` folder containing raw results, integrity checks and SPSS export files. A successful pilot produces 50 matched rows. Keep the full 600-run design for more precise estimates, especially rare recovery events. Neither design includes PreGAN+.
+
 ## Quick Start (After Cloning)
 
 ### 1. Create Python Virtual Environment
