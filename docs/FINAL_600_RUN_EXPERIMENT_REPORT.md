@@ -189,11 +189,9 @@ Note on repository structure: all experiment datasets in this repository reside 
 - [edge_ai_analysis.sps](file:///D:/Project/Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator/analysis/SPSS/final_600/edge_ai_analysis.sps) (`25,339` bytes)
 - [variable_dictionary.csv](file:///D:/Project/Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator/analysis/SPSS/final_600/variable_dictionary.csv) (`55` variable definitions, `11,276` bytes)
 - [edge_ai_analysis_output.spv](file:///D:/Project/Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator/analysis/SPSS/final_600/edge_ai_analysis_output.spv) (`1,356,532` bytes — native IBM SPSS Viewer workbook with tables and plots)
-- [edge_ai_analysis_output.html](file:///D:/Project/Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator/analysis/SPSS/final_600/edge_ai_analysis_output.html) (`8,547,605` bytes)
-- [edge_ai_analysis_output.txt](file:///D:/Project/Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator/analysis/SPSS/final_600/edge_ai_analysis_output.txt) (`650,338` bytes)
 
 ### Validation Gate Archive (`validation_40`)
-- [validation_40 integrity_validation.json](file:///D:/Project/Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator/edge-ai-orchestrator/experiments/results/validation_40/integrity_validation.json) and [validation_40 SPSS files](file:///D:/Project/Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator/analysis/SPSS/validation_40/edge_ai_spss_wide.csv)
+- [validation_40 integrity_validation.json](file:///D:/Project/Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator/edge-ai-orchestrator/experiments/results/validation_40/integrity_validation.json)
 
 ---
 

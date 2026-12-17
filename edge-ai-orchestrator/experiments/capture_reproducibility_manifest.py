@@ -52,7 +52,7 @@ def main():
         "python_requirements": os.path.join(ROOT, "requirements.txt"),
         "model_registry": os.path.join(ROOT, "config", "models_registry.json"),
         "dataset_manifest": os.path.join(ROOT, "experiments", "results", "dataset_evaluation", "dataset_manifest.json"),
-        "spss_syntax": os.path.join(REPO, "analysis", "SPSS", "edge_ai_analysis.sps"),
+        "spss_syntax": os.path.join(REPO, "analysis", "SPSS", "final_600", "edge_ai_analysis.sps"),
         "npm_package": os.path.join(REPO, "package.json"),
         "npm_lock": os.path.join(REPO, "package-lock.json"),
     }

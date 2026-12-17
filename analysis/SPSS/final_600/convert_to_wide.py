@@ -271,8 +271,8 @@ def main():
     parser.add_argument("--sps", dest="sps_path", default=None)
     args = parser.parse_args()
 
-    long_path = args.long_path or args.pos_long or os.path.join("experiments", "results", "run_metrics_long.csv")
-    wide_path = args.wide_path or args.pos_wide or os.path.join("analysis", "SPSS", "edge_ai_wide_format.csv")
+    long_path = args.long_path or args.pos_long or os.path.join("edge-ai-orchestrator", "experiments", "results", "final_600", "run_metrics_long.csv")
+    wide_path = args.wide_path or args.pos_wide or os.path.join("analysis", "my_final_600", "edge_ai_spss_wide.csv")
     block_count, col_count = convert_to_spss(long_path, wide_path, args.dict_path, args.sps_path)
     print(f"Converted {long_path} -> {wide_path} ({block_count} matched blocks, {col_count} columns)")
 

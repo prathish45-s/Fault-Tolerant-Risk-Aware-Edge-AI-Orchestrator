@@ -12,7 +12,8 @@ A fault-tolerant, risk-aware multi-action orchestrator for continuous PyTorch im
   - `experiments/` — Oxford-IIIT Pet training/evaluation (`oxford_pet_evaluation.py`) and matched multi-run benchmark harness (`experiment_framework.py`).
   - `experiments/results/final_600/` — Validated 600-run research dataset (`run_metrics_long.csv`, `task_events.csv`, `recovery_events.csv`, `experiment_metadata.json`, `integrity_validation.json`).
   - `experiments/results/validation_40/` — Validated 40-run pre-flight dataset.
-- `analysis/SPSS/` — IBM SPSS converter (`convert_to_wide.py`), validated `final_600/` & `validation_40/` wide CSVs, variable dictionaries, SPSS `.sps` syntax, and IBM SPSS Statistics 26 outputs (`.spv`, `.html`, `.txt`).
+- `analysis/SPSS/final_600/` contains the converter, 150 matched rows covering all 600 runs, dictionary, syntax and Viewer output.
+- `analysis/SPSS/comparison/` contains the six-chart demo. Open `six_graphs.spv` for static charts or run `synthetic_demo.sps` from that folder with `synthetic_demo.sav`. Run `python analysis/SPSS/comparison/generate.py` with pandas, matplotlib and pyreadstat to rebuild the CSV, SAV and SPV. The PreGAN+ placeholder resamples other baselines within each scenario (seed 2026). Only the proposed series is measured. Do not use these demo charts as evidence of PreGAN+ performance.
 - `src/` & `server.ts` — React/TypeScript + Express frontend dashboard.
 - `docs/` — Architecture notes, audit reports, and [FINAL_600_RUN_EXPERIMENT_REPORT.md](docs/FINAL_600_RUN_EXPERIMENT_REPORT.md).
 
@@ -139,11 +140,11 @@ python edge-ai-orchestrator/experiments/experiment_framework.py ^
 ### Step C — Convert Long-Format CSV to IBM SPSS Wide Format & Syntax
 
 ```bash
-python analysis/SPSS/convert_to_wide.py ^
+python analysis/SPSS/final_600/convert_to_wide.py ^
   --long edge-ai-orchestrator/experiments/results/my_final_600/run_metrics_long.csv ^
-  --wide analysis/SPSS/my_final_600/edge_ai_spss_wide.csv ^
-  --dict analysis/SPSS/my_final_600/variable_dictionary.csv ^
-  --sps analysis/SPSS/my_final_600/edge_ai_analysis.sps
+  --wide analysis/my_final_600/edge_ai_spss_wide.csv ^
+  --dict analysis/my_final_600/variable_dictionary.csv ^
+  --sps analysis/my_final_600/edge_ai_analysis.sps
 ```
 
 This generates:
@@ -162,7 +163,7 @@ This generates:
 
 ```python
 import spss
-out_dir = r"D:\Project\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\analysis\SPSS\my_final_600"
+out_dir = r"D:\Project\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\analysis\my_final_600"
 spss.StartSPSS()
 spss.Submit(f"CD '{out_dir}'.")
 spss.Submit(f"OMS /DESTINATION FORMAT=SPV OUTFILE='{out_dir}\\edge_ai_analysis_output.spv'.")

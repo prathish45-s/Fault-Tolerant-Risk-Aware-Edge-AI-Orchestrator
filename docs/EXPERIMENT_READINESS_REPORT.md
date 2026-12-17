@@ -73,10 +73,7 @@ Result: passed. SPSS conversion was run for both the existing seed-0 long file
 and the seed-42 smoke file; each output has five paired rows, one for each
 scenario, with the four algorithm results in each block:
 
-- [edge_ai_wide_format.csv](../analysis/SPSS/edge_ai_wide_format.csv) — five
-  seed-0 blocks.
-- [edge_ai_wide_format_smoke_seed42.csv](../analysis/SPSS/edge_ai_wide_format_smoke_seed42.csv)
-  — five seed-42 blocks.
+- Five seed-0 blocks and five seed-42 blocks. These historical exports can be regenerated below.
 
 ## Existing root CSV audit
 
@@ -127,17 +124,17 @@ values as missing, and passes a matched multi-seed validation.
 **Conversion command used** (from the repository root):
 
 ```powershell
-& '.\.venv\Scripts\python.exe' analysis\SPSS\convert_to_wide.py `
+& '.\.venv\Scripts\python.exe' analysis\SPSS\final_600\convert_to_wide.py `
   edge-ai-orchestrator\experiments\results\run_metrics_long.csv `
-  analysis\SPSS\edge_ai_wide_format.csv
-& '.\.venv\Scripts\python.exe' analysis\SPSS\convert_to_wide.py `
+  analysis\edge_ai_wide_format.csv
+& '.\.venv\Scripts\python.exe' analysis\SPSS\final_600\convert_to_wide.py `
   edge-ai-orchestrator\experiments\results\smoke-validation\run_metrics_long.csv `
-  analysis\SPSS\edge_ai_wide_format_smoke_seed42.csv
+  analysis\edge_ai_wide_format_smoke_seed42.csv
 ```
 
 The converter rejects duplicate or incomplete algorithm blocks and mixed
 seed/scenario pairs. The syntax in
-[edge_ai_analysis.sps](../analysis/SPSS/edge_ai_analysis.sps) specifies
+[edge_ai_analysis.sps](../analysis/SPSS/final_600/edge_ai_analysis.sps) specifies
 descriptive statistics, repeated-measures ANOVA, Mauchly's test output,
 Greenhouse-Geisser correction output, Bonferroni comparisons, Friedman test,
 boxplots, and mean error-bar charts with 95% confidence intervals.
