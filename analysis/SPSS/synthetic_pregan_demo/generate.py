@@ -34,6 +34,7 @@ pd.testing.assert_frame_equal(data, check, check_dtype=False)
 fig, axes = plt.subplots(3, 2, figsize=(12, 11))
 colors = ["#08766f", "#b35419"]
 syntax = ["* Synthetic PreGAN+ placeholder for graph practice only.",
+          "PRESERVE.", "SET PRINTBACK=OFF.", "OUTPUT NEW.",
           "GET FILE='synthetic_demo.sav'.", "SPLIT FILE OFF."]
 for i, (ax, m, title) in enumerate(zip(axes.flat, [metrics[0], *metrics], [
         "Mean latency (ms)", "Response time by scenario (ms)", "SLA violations (%)",
@@ -59,6 +60,7 @@ for i, (ax, m, title) in enumerate(zip(axes.flat, [metrics[0], *metrics], [
     ax.spines[["top", "right", "left"]].set_visible(False)
     ax.set_axisbelow(True)
     ax.grid(axis="y", alpha=.2)
+syntax.append("RESTORE.")
 (out / "synthetic_demo.sps").write_text("\n".join(syntax) + "\n", encoding="ascii")
 fig.suptitle("Graph practice only  |  No measured PreGAN+ results", weight="bold", fontsize=17)
 fig.legend(*axes.flat[0].get_legend_handles_labels(), loc="upper center",

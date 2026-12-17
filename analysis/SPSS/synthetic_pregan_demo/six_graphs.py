@@ -1,5 +1,7 @@
 """Render six separate demo charts from the labelled CSV."""
 from pathlib import Path
+from io import BytesIO
+from viewer import save_viewer
 from base64 import b64encode
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -27,6 +29,7 @@ html = ['''<!doctype html><html lang="en"><meta charset="utf-8">
 <style>body{background:#eef2f6;margin:2% auto;max-width:950px}img{display:block;width:100%;margin-bottom:24px;break-inside:avoid}</style><body>''']
 readme = ['# Six graphs for SPSS practice','',
           'Orange bars use random samples from other schedulers. Only teal bars show measured results for the proposed algorithm.','']
+figures = []
 with PdfPages(dest/'six_graphs.pdf') as pdf:
     for i,(title,col,unit,places,caption) in enumerate(charts,1):
         grouped = i == 2
@@ -63,9 +66,13 @@ with PdfPages(dest/'six_graphs.pdf') as pdf:
         path = dest/f'{i:02}.png'
         fig.savefig(path,dpi=160)
         pdf.savefig(fig)
+        preview = BytesIO()
+        fig.savefig(preview, format="png", dpi=90)
+        figures.append((title, preview.getvalue()))
         plt.close(fig)
         alt = title + '. ' + ' '.join(f'{names[y//3] if grouped else ""} {n} {v:.{places}f}{unit}.' for y,n,v,j in bars)
         html.append(f'<img alt="{alt}" src="data:image/png;base64,{b64encode(path.read_bytes()).decode()}">')
         readme.append(f'![{title} — synthetic PreGAN+ demo]({path.name})\n')
 (dest/'six_graphs.html').write_text('\n'.join(html+['</body></html>']))
 (dest/'README.md').write_text('\n'.join(readme))
+save_viewer(dest, figures)

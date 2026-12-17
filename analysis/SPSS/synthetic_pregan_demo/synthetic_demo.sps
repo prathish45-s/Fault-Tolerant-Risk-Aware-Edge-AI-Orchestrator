@@ -1,4 +1,7 @@
 * Synthetic PreGAN+ placeholder for graph practice only.
+PRESERVE.
+SET PRINTBACK=OFF.
+OUTPUT NEW.
 GET FILE='synthetic_demo.sav'.
 SPLIT FILE OFF.
 GRAPH
@@ -19,3 +22,4 @@ GRAPH
 GRAPH
  /BAR(SIMPLE)=MEAN(recovery_time_ms) BY series
  /TITLE='Mean timed recovery (ms) - synthetic PreGAN+ demo only'.
+RESTORE.

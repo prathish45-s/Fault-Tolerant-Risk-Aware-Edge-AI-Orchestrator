@@ -13,3 +13,5 @@ Response time uses the same run-level mean latency as the overall chart. Migrati
 Regenerate with Python 3.12, pandas, matplotlib and pyreadstat using `python generate.py`. The script checks the SAV round trip against the generated data.
 
 [View the six separate charts](six_graphs/README.md). Run `python six_graphs.py` to regenerate the PNGs, standalone HTML and six-page PDF from the CSV.
+
+Open [six_graphs.spv](six_graphs/six_graphs.spv) in the Viewer for six static figures. The archive was checked using GNU PSPP, not IBM SPSS. Run synthetic_demo.sps for editable SPSS charts in a fresh output window. SPSS styling may differ.
