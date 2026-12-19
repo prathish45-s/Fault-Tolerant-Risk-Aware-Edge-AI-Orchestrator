@@ -1,0 +1,398 @@
+{
+  "name": "comparison200",
+  "services": {
+    "cloud-worker": {
+      "restart": "unless-stopped",
+      "container_name": "cmp200-cloud-worker-1",
+      "cpus": 4,
+      "command": [
+        "python",
+        "-m",
+        "edge_agents.agent.node_agent"
+      ],
+      "entrypoint": null,
+      "environment": {
+        "HEARTBEAT_INTERVAL_SECONDS": "0.2",
+        "NODE_ID": "cloud-worker-1",
+        "NODE_NAME": "Cloud Worker",
+        "NODE_TIER": "cloud",
+        "ORCHESTRATOR_URL": "http://orchestrator:8000",
+        "PREWARM_MODELS": "true",
+        "RAM_TOTAL_MB": "32768",
+        "TORCH_NUM_THREADS": "4"
+      },
+      "mem_limit": "8589934592",
+      "networks": {
+        "edge-ai-mesh": null
+      },
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\orchestrator",
+          "target": "/app/orchestrator",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\edge_agents",
+          "target": "/app/edge_agents",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\models",
+          "target": "/app/models",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\config\\models_registry.json",
+          "target": "/app/config/models_registry.json",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\experiments\\results\\dataset_evaluation\\checkpoints",
+          "target": "/app/experiments/results/dataset_evaluation/checkpoints",
+          "read_only": true,
+          "bind": {}
+        }
+      ],
+      "depends_on": {
+        "orchestrator": {
+          "condition": "service_healthy",
+          "required": true
+        }
+      },
+      "image": "comparison200/cloud-worker:pilot"
+    },
+    "edge-node-1": {
+      "restart": "unless-stopped",
+      "container_name": "cmp200-edge-node-1-low",
+      "cap_add": [
+        "NET_ADMIN"
+      ],
+      "cpus": 1,
+      "command": [
+        "python",
+        "-m",
+        "edge_agents.agent.node_agent"
+      ],
+      "entrypoint": null,
+      "environment": {
+        "BATTERY_POWERED": "true",
+        "HEARTBEAT_INTERVAL_SECONDS": "0.2",
+        "NODE_ID": "edge-node-1",
+        "NODE_NAME": "Raspberry Pi 4 Class",
+        "NODE_TIER": "low",
+        "ORCHESTRATOR_URL": "http://orchestrator:8000",
+        "PREWARM_MODELS": "true",
+        "RAM_TOTAL_MB": "2048",
+        "TORCH_NUM_THREADS": "1"
+      },
+      "mem_limit": "2147483648",
+      "networks": {
+        "edge-ai-mesh": null
+      },
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\orchestrator",
+          "target": "/app/orchestrator",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\edge_agents",
+          "target": "/app/edge_agents",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\models",
+          "target": "/app/models",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\config\\models_registry.json",
+          "target": "/app/config/models_registry.json",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\experiments\\results\\dataset_evaluation\\checkpoints",
+          "target": "/app/experiments/results/dataset_evaluation/checkpoints",
+          "read_only": true,
+          "bind": {}
+        }
+      ],
+      "depends_on": {
+        "orchestrator": {
+          "condition": "service_healthy",
+          "required": true
+        }
+      },
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "python -c \"import os,urllib.request; urllib.request.urlopen(os.environ['ORCHESTRATOR_URL']+'/health', timeout=2).read()\""
+        ],
+        "timeout": "3s",
+        "interval": "10s",
+        "retries": 12
+      },
+      "image": "comparison200/edge-node-1:pilot"
+    },
+    "edge-node-2": {
+      "restart": "unless-stopped",
+      "container_name": "cmp200-edge-node-2-medium",
+      "cpus": 2,
+      "command": [
+        "python",
+        "-m",
+        "edge_agents.agent.node_agent"
+      ],
+      "entrypoint": null,
+      "environment": {
+        "HAS_GPU": "true",
+        "HEARTBEAT_INTERVAL_SECONDS": "0.2",
+        "NODE_ID": "edge-node-2",
+        "NODE_NAME": "Jetson Nano Class",
+        "NODE_TIER": "medium",
+        "ORCHESTRATOR_URL": "http://orchestrator:8000",
+        "PREWARM_MODELS": "true",
+        "RAM_TOTAL_MB": "4096",
+        "TORCH_NUM_THREADS": "2"
+      },
+      "mem_limit": "4294967296",
+      "networks": {
+        "edge-ai-mesh": null
+      },
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\orchestrator",
+          "target": "/app/orchestrator",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\edge_agents",
+          "target": "/app/edge_agents",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\models",
+          "target": "/app/models",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\config\\models_registry.json",
+          "target": "/app/config/models_registry.json",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\experiments\\results\\dataset_evaluation\\checkpoints",
+          "target": "/app/experiments/results/dataset_evaluation/checkpoints",
+          "read_only": true,
+          "bind": {}
+        }
+      ],
+      "depends_on": {
+        "orchestrator": {
+          "condition": "service_healthy",
+          "required": true
+        }
+      },
+      "image": "comparison200/edge-node-2:pilot"
+    },
+    "edge-node-3": {
+      "restart": "unless-stopped",
+      "container_name": "cmp200-edge-node-3-high",
+      "cpus": 4,
+      "command": [
+        "python",
+        "-m",
+        "edge_agents.agent.node_agent"
+      ],
+      "entrypoint": null,
+      "environment": {
+        "HAS_GPU": "true",
+        "HEARTBEAT_INTERVAL_SECONDS": "0.2",
+        "NODE_ID": "edge-node-3",
+        "NODE_NAME": "Jetson AGX Orin Class",
+        "NODE_TIER": "high",
+        "NVIDIA_VISIBLE_DEVICES": "all",
+        "ORCHESTRATOR_URL": "http://orchestrator:8000",
+        "PREWARM_MODELS": "true",
+        "RAM_TOTAL_MB": "8192",
+        "TORCH_NUM_THREADS": "4"
+      },
+      "gpus": [
+        {
+          "count": -1
+        }
+      ],
+      "mem_limit": "8589934592",
+      "networks": {
+        "edge-ai-mesh": null
+      },
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\orchestrator",
+          "target": "/app/orchestrator",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\edge_agents",
+          "target": "/app/edge_agents",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\models",
+          "target": "/app/models",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\config\\models_registry.json",
+          "target": "/app/config/models_registry.json",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\experiments\\results\\dataset_evaluation\\checkpoints",
+          "target": "/app/experiments/results/dataset_evaluation/checkpoints",
+          "read_only": true,
+          "bind": {}
+        }
+      ],
+      "depends_on": {
+        "orchestrator": {
+          "condition": "service_healthy",
+          "required": true
+        }
+      },
+      "image": "comparison200/edge-node-3:pilot"
+    },
+    "orchestrator": {
+      "restart": "unless-stopped",
+      "container_name": "cmp200-edge-ai-orchestrator",
+      "command": [
+        "uvicorn",
+        "orchestrator.api.app:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000"
+      ],
+      "entrypoint": null,
+      "environment": {
+        "EXECUTION_TIMEOUT_SECONDS": "12.0",
+        "HEARTBEAT_TIMEOUT_SECONDS": "3.0",
+        "LOG_LEVEL": "INFO",
+        "ORCHESTRATOR_PORT": "8000",
+        "RECOVERY_SWEEP_INTERVAL_SECONDS": "0.5"
+      },
+      "networks": {
+        "edge-ai-mesh": null
+      },
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\orchestrator",
+          "target": "/app/orchestrator",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\edge_agents",
+          "target": "/app/edge_agents",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\models",
+          "target": "/app/models",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\config\\models_registry.json",
+          "target": "/app/config/models_registry.json",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\experiments\\results\\dataset_evaluation\\checkpoints",
+          "target": "/app/experiments/results/dataset_evaluation/checkpoints",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\experiments\\validated_smoke_matrix.py",
+          "target": "/app/experiments/validated_smoke_matrix.py",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "D:\\Project\\Fault-Tolerant-Risk-Aware-Edge-AI-Orchestrator\\edge-ai-orchestrator\\experiments\\test_images",
+          "target": "/app/experiments/test_images",
+          "read_only": true,
+          "bind": {}
+        }
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health').read()"
+        ],
+        "timeout": "3s",
+        "interval": "5s",
+        "retries": 12
+      },
+      "ports": [
+        {
+          "target": 8000,
+          "published": "18080",
+          "host_ip": "127.0.0.1"
+        }
+      ],
+      "image": "comparison200/orchestrator:pilot"
+    }
+  },
+  "networks": {
+    "edge-ai-mesh": {}
+  }
+}

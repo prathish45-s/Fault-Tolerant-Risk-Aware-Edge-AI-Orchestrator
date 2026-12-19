@@ -88,6 +88,9 @@ def start(samples):
             f"Expected SQLite file at {db}. Check the Docker bind mount."
         )
     compose = ["docker", "compose", "-f", "docker-compose.yml"]
+    if os.getenv("EDGE_PERFORMANCE", "0") == "1":
+        print("Using the low-latency performance profile.")
+        compose.extend(["-f", "compose.performance.yml"])
     gpu = os.getenv("EDGE_GPU", "auto").lower()
     if gpu == "auto":
         gpu = "1" if shutil.which("nvidia-smi") else "0"

@@ -1,0 +1,18 @@
+# Optional low-latency profile. The historical experiment configuration remains available.
+services:
+  orchestrator:
+    environment:
+      HEARTBEAT_TIMEOUT_SECONDS: "1.5"
+      RECOVERY_SWEEP_INTERVAL_SECONDS: "0.1"
+  edge-node-1:
+    environment:
+      HEARTBEAT_INTERVAL_SECONDS: "0.075"
+  edge-node-2:
+    environment:
+      HEARTBEAT_INTERVAL_SECONDS: "0.075"
+  edge-node-3:
+    environment:
+      HEARTBEAT_INTERVAL_SECONDS: "0.075"
+  cloud-worker:
+    environment:
+      HEARTBEAT_INTERVAL_SECONDS: "0.075"

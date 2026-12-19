@@ -65,6 +65,7 @@ class EdgeNodeTelemetry:
     consecutive_failures: int = 0
     injected_fault: Optional[str] = None
     telemetry_source: str = "psutil_or_cgroup"
+    disk_io_bytes: Optional[int] = None  # Cumulative cgroup v2 reads plus writes.
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)

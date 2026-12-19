@@ -308,6 +308,7 @@ class MultiActionDecisionEngine:
         # earliest estimated finish among models meeting memory and accuracy.
         fastest = None
         ram_only = None
+        remaining_ms = max(0.0, task.deadline_ms - (time.time() - task.created_at) * 1000.0)
         for nid in ranked:
             node = telemetries[nid]
             tier = node_tiers[nid]
@@ -316,13 +317,16 @@ class MultiActionDecisionEngine:
             models = self.model_registry.find_feasible_models(
                 tier, free, float("inf"), 0.0
             )
+            # Preserve the requested architecture when it fits. The registry's
+            # accuracy order is still used for alternatives if a switch is needed.
+            models.sort(key=lambda model: model.id != task.model_id)
             for model in models:
                 finish = delay + model.expected_latency_ms.get(tier, 999.0)
                 if ram_only is None or finish < ram_only[0]:
                     ram_only = (finish, nid, model.id)
                 if model.top1_accuracy_pct < task.min_accuracy_pct:
                     continue
-                if finish <= task.deadline_ms:
+                if finish <= remaining_ms:
                     return nid, model.id
                 if fastest is None or finish < fastest[0]:
                     fastest = (finish, nid, model.id)

@@ -156,8 +156,20 @@ class ResourceCollector:
             queue_length=current_queue_len,
             active_tasks=active_tasks,
             is_available=not self.is_offline,
-            telemetry_source=measurement_source
+            telemetry_source=measurement_source,
+            disk_io_bytes=self._read_cgroup_disk_io(),
         )
+
+    @staticmethod
+    def _read_cgroup_disk_io() -> Optional[int]:
+        try:
+            with open("/sys/fs/cgroup/io.stat", encoding="utf-8") as handle:
+                values = [int(value) for line in handle for key, _, value in
+                          (part.partition("=") for part in line.split()[1:])
+                          if key in {"rbytes", "wbytes"}]
+        except (OSError, ValueError):
+            return None
+        return sum(values) if values else None
 
     def _read_cgroup_usage(self):
         try:

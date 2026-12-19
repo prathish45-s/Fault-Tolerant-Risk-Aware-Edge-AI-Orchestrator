@@ -41,7 +41,8 @@ if PROJECT_ROOT not in sys.path:
 from orchestrator.task_manager.models import SchedulingAlgorithm
 
 SCENARIOS = ("S1", "S2", "S3", "S4", "S5")
-ALGORITHMS = tuple(item.value for item in SchedulingAlgorithm)
+ALGORITHMS = ("ROUND_ROBIN", "LEAST_LOADED", "FIXED_THRESHOLD", "PROPOSED_RISK_AWARE")
+PREGANPLUS_COMPARISON = ("PREGAN_PLUS_CORRECTED", SchedulingAlgorithm.PROPOSED_RISK_AWARE.value)
 
 CONTAINERS_BY_NODE = {
     "edge-node-1": "edge-node-1-low",
@@ -592,6 +593,8 @@ def _execute_single_run(
     cleanup_os=True,
     check_containers=True,
     include_docker_stats=False,
+    fixed_s5_target=None,
+    record_telemetry=False,
 ):
     run_id = f"{scenario_id}-seed-{seed:02d}-{algorithm}-{uuid.uuid4().hex[:8]}"
     paired_block_id = f"{scenario_id}-seed-{seed:02d}"
@@ -609,6 +612,7 @@ def _execute_single_run(
 
     fault_ctrl = FaultController(session, base_url, docker_exe)
     telemetry_samples = []
+    raw_telemetry_samples = []
     stop_sampling = threading.Event()
     s5_target_node = None
 
@@ -618,6 +622,22 @@ def _execute_single_run(
             try:
                 st = sample_sess.get(f"{base_url}/state", timeout=5).json()
                 for n in st.get("nodes", []):
+                    if record_telemetry:
+                        raw_telemetry_samples.append({
+                            "node_id": n["nodeId"],
+                            "heartbeat_timestamp": n.get("timestamp"),
+                            "sampled_at": time.time(),
+                            "available": n.get("isAvailable"),
+                            "telemetry_source": n.get("telemetrySource"),
+                            "network_measurement_source": n.get("networkMeasurementSource"),
+                            "disk_io_bytes": n.get("diskIoBytes"),
+                            "active_tasks": n.get("activeTasks"),
+                            "queue_length": n.get("queueLength"),
+                            "cpu_percent": n.get("cpuPercent"),
+                            "ram_used_mb": n.get("ramUsedMb"),
+                            "ram_percent": n.get("ramPercent"),
+                            "network_latency_ms": n.get("networkLatencyMs"),
+                        })
                     if n.get("isAvailable") and "cgroup" in str(n.get("telemetrySource") or ""):
                         telemetry_samples.append({
                             "node_id": n["nodeId"],
@@ -659,6 +679,9 @@ def _execute_single_run(
             )
             resp.raise_for_status()
             payload = resp.json()
+            actual_algorithm = payload["task"]["algorithm"]
+            if actual_algorithm != algorithm:
+                raise RuntimeError(f"Task {tid} requested {algorithm} but the API ran {actual_algorithm}")
             task_ids.append(tid)
             batch_decisions.append(payload["decision"])
             submitted_meta[tid] = {
@@ -673,8 +696,10 @@ def _execute_single_run(
                 time.sleep(0.01)
 
         if scenario_id == "S5":
-            state_now = session.get(f"{base_url}/state", timeout=8).json()
-            s5_target_node = _pick_s5_target_node(batch_decisions, state_now)
+            s5_target_node = fixed_s5_target
+            if s5_target_node is None:
+                state_now = session.get(f"{base_url}/state", timeout=8).json()
+                s5_target_node = _pick_s5_target_node(batch_decisions, state_now)
             fault_ctrl.inject_sudden_node_stop(s5_target_node)
 
             for item in workload[split_idx:]:
@@ -694,6 +719,9 @@ def _execute_single_run(
                 )
                 resp.raise_for_status()
                 payload = resp.json()
+                actual_algorithm = payload["task"]["algorithm"]
+                if actual_algorithm != algorithm:
+                    raise RuntimeError(f"Task {tid} requested {algorithm} but the API ran {actual_algorithm}")
                 task_ids.append(tid)
                 submitted_meta[tid] = {
                     "sample_id": item["sample_id"],
@@ -1010,11 +1038,12 @@ def _execute_single_run(
             "run_id": run_id,
             "initial": initial_snapshot,
             "final": final_snapshot,
+            **({"telemetry_samples": raw_telemetry_samples} if record_telemetry else {}),
         },
     }
 
 
-def _collect_metadata(base_url, docker_exe, seeds, tasks_per_run, run_rows):
+def _collect_metadata(base_url, docker_exe, seeds, tasks_per_run, run_rows, algorithms=ALGORITHMS):
     checkpoint_dir = os.path.join(
         PROJECT_ROOT, "experiments", "results", "dataset_evaluation", "checkpoints"
     )
@@ -1053,16 +1082,20 @@ def _collect_metadata(base_url, docker_exe, seeds, tasks_per_run, run_rows):
                 "S2": "CPU overload (real Python CPU burn inside edge-node-1-low, verified cgroup CPU >= 82%)",
                 "S3": "RAM pressure (real touched allocation inside edge-node-1-low targeting 88.5% cgroup RAM, verified >= 85%)",
                 "S4": "Network degradation (Linux tc netem egress delay 350ms +/- 50ms normal + 3% loss on edge-node-1-low eth0)",
-                "S5": "Sudden node failure (mid-run docker stop -t 1 on active edge node carrying batch-1 tasks)",
+                "S5": (
+                    "Sudden node failure after batch 1 (the same edge node in each pair, rotated by seed)"
+                    if algorithms == PREGANPLUS_COMPARISON else
+                    "Sudden node failure (mid-run docker stop -t 1 on active edge node carrying batch-1 tasks)"
+                ),
             },
-            "algorithms": list(ALGORITHMS),
+            "algorithms": list(algorithms),
             "seeds": list(seeds),
             "tasks_per_run": tasks_per_run,
-            "total_expected_runs": len(SCENARIOS) * len(seeds) * len(ALGORITHMS),
+            "total_expected_runs": len(SCENARIOS) * len(seeds) * len(algorithms),
             "total_completed_runs": len(run_rows),
             "matched_block_count": len(SCENARIOS) * len(seeds),
             "randomization": "Algorithm execution order randomized per matched (scenario, seed) block using deterministic seed.",
-            "workload_control": "All 4 algorithms in each (scenario, seed) block receive identical images, ground-truth labels, models, accuracy floors, and deadlines.",
+            "workload_control": "Algorithms in each (scenario, seed) block receive identical images, ground-truth labels, models, accuracy floors, and deadlines.",
             "warm_model_policy": "Agent daemons pre-warm mobilenet_v3_small and resnet18 once at container startup; steady-state inference excludes container cold start.",
             "sla_definition": "SLA_MET requires completion_status == COMPLETED and end_to_end_latency_ms <= deadline_ms.",
             "recovery_aggregation_rule": "run-level recovery_time_ms is the arithmetic mean of recovery_time_ms across successful recovery events (success==True) in that run; NULL when 0 successful recoveries occurred. recovery_success_rate_pct is 100 * recovery_success_count / recovery_attempt_count, NULL when 0 attempts occurred.",
@@ -1088,7 +1121,7 @@ def _collect_metadata(base_url, docker_exe, seeds, tasks_per_run, run_rows):
     }
 
 
-def validate_dataset(output_dir, expected_seeds, expected_tasks_per_run):
+def validate_dataset(output_dir, expected_seeds, expected_tasks_per_run, algorithms=ALGORITHMS):
     """Run strict end-to-end validation on exported CSVs and write integrity_validation.json."""
     def _read(name):
         with open(os.path.join(output_dir, name), newline="", encoding="utf-8") as handle:
@@ -1098,7 +1131,7 @@ def validate_dataset(output_dir, expected_seeds, expected_tasks_per_run):
     tasks = _read("task_events.csv")
     recoveries = _read("recovery_events.csv")
 
-    expected_run_count = len(SCENARIOS) * len(expected_seeds) * len(ALGORITHMS)
+    expected_run_count = len(SCENARIOS) * len(expected_seeds) * len(algorithms)
     expected_blocks = {
         f"{scenario}-seed-{seed:02d}"
         for scenario in SCENARIOS
@@ -1112,10 +1145,13 @@ def validate_dataset(output_dir, expected_seeds, expected_tasks_per_run):
 
     for block in expected_blocks:
         members = [r for r in runs if r["paired_block_id"] == block]
-        assert len(members) == len(ALGORITHMS), f"Block {block} has {len(members)} members"
-        assert {r["algorithm"] for r in members} == set(ALGORITHMS), f"Block {block} missing algorithms"
-        assert {r["run_order"] for r in members} == {"1", "2", "3", "4"}, f"Block {block} invalid run_order"
+        assert len(members) == len(algorithms), f"Block {block} has {len(members)} members"
+        assert {r["algorithm"] for r in members} == set(algorithms), f"Block {block} missing algorithms"
+        assert {int(r["run_order"]) for r in members} == set(range(1, len(algorithms) + 1)), f"Block {block} invalid run_order"
         assert len({(r["seed"], r["scenario"]) for r in members}) == 1, f"Block {block} mixes seed/scenario"
+        if algorithms == PREGANPLUS_COMPARISON and members[0]["scenario"] == "S5":
+            target = EDGE_NODES[int(members[0]["seed"]) % len(EDGE_NODES)]
+            assert all(r["s5_target_node"] == target for r in members), f"Block {block} used a different S5 target"
 
     by_run = {r["run_id"]: r for r in runs}
     attempt_ids = [r["execution_attempt_id"] for r in tasks]
@@ -1283,7 +1319,7 @@ def _load_checkpoints(ckpt_path):
     return completed, records
 
 
-def _export_from_records(records, output_dir, base_url, docker_exe, seeds, tasks_per_run):
+def _export_from_records(records, output_dir, base_url, docker_exe, seeds, tasks_per_run, algorithms=ALGORITHMS):
     ordered = sorted(
         records,
         key=lambda x: (
@@ -1300,11 +1336,11 @@ def _export_from_records(records, output_dir, base_url, docker_exe, seeds, tasks
     _write_csv(os.path.join(output_dir, "task_events.csv"), TASK_COLUMNS, task_rows)
     _write_csv(os.path.join(output_dir, "recovery_events.csv"), RECOVERY_COLUMNS, recovery_rows)
 
-    metadata = _collect_metadata(base_url, docker_exe, seeds, tasks_per_run, run_rows)
+    metadata = _collect_metadata(base_url, docker_exe, seeds, tasks_per_run, run_rows, algorithms)
     with open(os.path.join(output_dir, "experiment_metadata.json"), "w", encoding="utf-8") as handle:
         json.dump(metadata, handle, indent=2)
 
-    validation = validate_dataset(output_dir, seeds, tasks_per_run)
+    validation = validate_dataset(output_dir, seeds, tasks_per_run, algorithms)
     return validation
 
 
@@ -1312,6 +1348,7 @@ RUN_MODES = {
     "validation40": (2, "validation_40"),
     "pilot200": (10, "pilot_200"),
     "full600": (30, "final_600"),
+    "preganplus200": (20, "preganplus_200"),
 }
 
 
@@ -1325,6 +1362,7 @@ def run_experiment(
     resume=True,
     export_only=False,
     include_docker_stats=False,
+    record_telemetry=False,
 ):
     base_url = (base_url or os.getenv("ORCHESTRATOR_URL", "http://127.0.0.1:8000")).rstrip("/")
     docker_exe = docker_exe or _default_docker_exe()
@@ -1332,6 +1370,24 @@ def run_experiment(
         seed_values = list(range(RUN_MODES[mode][0]))
     else:
         seed_values = list(seeds)
+
+    algorithms = PREGANPLUS_COMPARISON if mode == "preganplus200" else ALGORITHMS
+    if mode == "preganplus200":
+        if output_dir is None:
+            raise ValueError("preganplus200 requires an explicit --output-dir")
+        if seed_values != list(range(20)):
+            raise ValueError("preganplus200 requires seeds 0 through 19")
+        if os.path.exists(output_dir):
+            ledger = os.path.join(output_dir, "checkpoints", "completed_runs.jsonl")
+            existing, _ = _load_checkpoints(ledger) if resume else ({}, [])
+            if not existing or any(key[2] not in algorithms for key in existing):
+                raise ValueError("Use a new output directory or resume an existing PreGAN+ benchmark")
+        if not export_only:
+            health = requests.get(f"{base_url}/health", timeout=5)
+            health.raise_for_status()
+            available = health.json().get("scheduling_algorithms", [])
+            if not set(algorithms).issubset(available):
+                raise RuntimeError("The API must register the corrected PreGAN+ policy before this benchmark can run")
 
     if output_dir is None:
         folder = RUN_MODES[mode][1]
@@ -1348,6 +1404,8 @@ def run_experiment(
                 os.remove(stale_path)
 
     completed_map, records = _load_checkpoints(ckpt_path) if (resume or export_only) else ({}, [])
+    if mode == "preganplus200" and any(key[2] not in algorithms for key in completed_map):
+        raise ValueError("The output directory contains checkpoints from a different experiment")
 
     if not export_only:
         session = requests.Session()
@@ -1356,7 +1414,7 @@ def run_experiment(
         samples = _load_test_manifest()
         image_cache = ImageCache()
 
-        total_runs = len(seed_values) * len(SCENARIOS) * len(ALGORITHMS)
+        total_runs = len(seed_values) * len(SCENARIOS) * len(algorithms)
         done_count = len(completed_map)
         needs_os_cleanup = True
         needs_container_check = True
@@ -1364,7 +1422,7 @@ def run_experiment(
         for seed in seed_values:
             for scenario_id in SCENARIOS:
                 scenario_idx = SCENARIOS.index(scenario_id) + 1
-                algorithm_order = list(ALGORITHMS)
+                algorithm_order = list(algorithms)
                 random.Random(seed * 100 + scenario_idx).shuffle(algorithm_order)
                 workload = _build_block_workload(
                     samples, image_cache, scenario_id, seed, tasks_per_run
@@ -1387,6 +1445,8 @@ def run_experiment(
                             cleanup_os=needs_os_cleanup,
                             check_containers=needs_container_check,
                             include_docker_stats=include_docker_stats,
+                            fixed_s5_target=EDGE_NODES[seed % len(EDGE_NODES)] if mode == "preganplus200" else None,
+                            record_telemetry=record_telemetry,
                         )
                     except Exception:
                         needs_os_cleanup = True
@@ -1418,7 +1478,7 @@ def run_experiment(
                     )
 
     validation = _export_from_records(
-        records, output_dir, base_url, docker_exe, seed_values, tasks_per_run
+        records, output_dir, base_url, docker_exe, seed_values, tasks_per_run, algorithms
     )
     return validation
 
@@ -1434,6 +1494,8 @@ def main():
     parser.add_argument("--no-resume", action="store_true")
     parser.add_argument("--export-only", action="store_true")
     parser.add_argument("--validate-only", action="store_true")
+    parser.add_argument("--record-telemetry", action="store_true",
+                        help="Save timestamped cgroup samples in the run snapshot ledger")
     parser.add_argument(
         "--docker-stats",
         action="store_true",
@@ -1442,12 +1504,15 @@ def main():
     args = parser.parse_args()
 
     if args.validate_only:
+        if args.mode == "preganplus200" and (args.output_dir is None or args.seeds is not None):
+            parser.error("preganplus200 validation requires --output-dir and uses seeds 0 through 19")
         seeds = args.seeds or list(range(RUN_MODES[args.mode][0]))
         out_dir = args.output_dir or os.path.join(
             PROJECT_ROOT, "experiments", "results",
             RUN_MODES[args.mode][1],
         )
-        res = validate_dataset(out_dir, seeds, args.tasks)
+        algorithms = PREGANPLUS_COMPARISON if args.mode == "preganplus200" else ALGORITHMS
+        res = validate_dataset(out_dir, seeds, args.tasks, algorithms)
         print(json.dumps(res, indent=2))
         return
 
@@ -1461,6 +1526,7 @@ def main():
         resume=not args.no_resume,
         export_only=args.export_only,
         include_docker_stats=args.docker_stats,
+        record_telemetry=args.record_telemetry,
     )
     print(json.dumps(res, indent=2))
 

@@ -103,7 +103,12 @@ class NodeMonitor:
         timed_out = []
         with self._lock:
             for nid, telem in self.nodes_telemetry.items():
-                if telem.is_available and (now - telem.last_heartbeat) > self.heartbeat_timeout_seconds:
+                # Telemetry collection and heartbeat delivery may require two
+                # network round trips. Account for measured path delay before
+                # declaring a slow, connected agent failed.
+                network_grace = 3.0 * max(0.0, telem.network_latency_ms) / 1000.0 + 0.5
+                timeout = max(self.heartbeat_timeout_seconds, network_grace)
+                if telem.is_available and (now - telem.last_heartbeat) > timeout:
                     telem.is_available = False
                     telem.consecutive_failures += 1
                     self.timeout_detected_at[nid] = now

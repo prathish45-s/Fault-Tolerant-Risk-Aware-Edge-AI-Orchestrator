@@ -367,7 +367,11 @@ if HAS_FASTAPI:
 
     @app.get("/health")
     def health_check():
-        return {"status": "healthy", "db_records": orchestrator_service.db.count_persisted_records()}
+        return {
+            "status": "healthy",
+            "db_records": orchestrator_service.db.count_persisted_records(),
+            "scheduling_algorithms": [algorithm.value for algorithm in orchestrator_service.schedulers],
+        }
 
     @app.get("/state")
     def get_state():
@@ -498,6 +502,7 @@ if HAS_FASTAPI:
                 dispatched.append({
                     "task_id": task.task_id,
                     "execution_attempt_id": attempt_id,
+                    "created_at": task.created_at,
                     "deadline_ms": task.deadline_ms,
                     "min_accuracy_pct": task.min_accuracy_pct,
                     "model_id": task.model_id,
@@ -549,7 +554,9 @@ if HAS_FASTAPI:
         try:
             algorithm = SchedulingAlgorithm(algorithm_name)
         except ValueError:
-            algorithm = SchedulingAlgorithm.PROPOSED_RISK_AWARE
+            raise HTTPException(status_code=422, detail=f"Unknown scheduling algorithm: {algorithm_name}")
+        if algorithm not in orchestrator_service.schedulers:
+            raise HTTPException(status_code=503, detail=f"Scheduling algorithm is unavailable: {algorithm_name}")
         scheduled_task, decision = orchestrator_service.submit_and_schedule(task, algorithm)
         orchestrator_service.db.save_task(scheduled_task)
         return {"task": scheduled_task.to_dict(), "decision": decision.to_dict()}

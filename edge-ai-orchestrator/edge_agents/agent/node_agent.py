@@ -62,7 +62,16 @@ class EdgeNodeAgent:
         with self._lock:
             q_len = len(self.local_queue)
             active_cnt = len(self.active_tasks)
-            return self.collector.collect(current_queue_len=q_len, active_tasks=active_cnt)
+        # Network probes and GPU sampling can block. The inference worker must
+        # be able to claim and complete work while telemetry is being collected.
+        return self.collector.collect(current_queue_len=q_len, active_tasks=active_cnt)
+
+    def _pop_next_task(self) -> InferenceTask:
+        # Called while holding the queue lock by both worker entry points.
+        index = min(range(len(self.local_queue)), key=lambda i: (
+            self.local_queue[i].created_at + self.local_queue[i].deadline_ms / 1000.0
+        ))
+        return self.local_queue.pop(index)
 
     def enqueue_task(self, task: InferenceTask) -> bool:
         with self._queue_cv:
@@ -85,7 +94,7 @@ class EdgeNodeAgent:
         with self._lock:
             if not self.local_queue or self.collector.is_offline:
                 return None
-            task = self.local_queue.pop(0)
+            task = self._pop_next_task()
             self.active_tasks[task.task_id] = task
 
         try:
@@ -188,7 +197,7 @@ def main():
             with agent._queue_cv:
                 while not agent.local_queue or agent.collector.is_offline:
                     agent._queue_cv.wait(timeout=0.5)
-                task = agent.local_queue.pop(0)
+                task = agent._pop_next_task()
                 agent.active_tasks[task.task_id] = task
 
             with attempt_map_lock:
@@ -303,6 +312,7 @@ def main():
                     attempt_ids_by_task[task_payload["task_id"]] = attempt_id
                 task = InferenceTask(
                     task_id=task_payload["task_id"],
+                    created_at=task_payload.get("created_at", time.time()),
                     deadline_ms=task_payload.get("deadline_ms", 300.0),
                     min_accuracy_pct=task_payload.get("min_accuracy_pct", 65.0),
                     model_id=task_payload.get("model_id", "mobilenet_v3_small"),
