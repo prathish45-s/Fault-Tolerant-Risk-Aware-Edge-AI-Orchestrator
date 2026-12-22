@@ -1,4 +1,8 @@
-# PreGAN+ reproduction and Docker comparison
+# Historical reproduction notes
+
+For the active two-policy paper benchmark, use the [PreGAN+ frozen Docker adaptation and Risk-Aware Double DQN guide](../../docs/DDQN_BENCHMARK.md). The following notes describe earlier reproduction work. The old commands, local assets and status statements are historical. The current export requires new paired evidence.
+
+## Earlier PreGAN+ reproduction and Docker comparison
 
 ## Status
 

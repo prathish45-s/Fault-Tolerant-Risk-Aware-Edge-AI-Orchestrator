@@ -94,8 +94,11 @@ class RecoveryCoordinator:
                     cloud_worker=self.node_monitor.cloud_worker,
                     node_tiers=node_tiers,
                 )
+            candidates = dict(recovery_nodes)
+            if timed_out and curr_node_id in candidates:
+                candidates[curr_node_id] = replace(candidates[curr_node_id], is_available=False)
             decision = scheduler.schedule(
-                task_obj, telemetries, node_tiers, self.decision_engine.model_registry
+                task_obj, candidates, node_tiers, self.decision_engine.model_registry
             )
             decision.source_node_id = curr_node_id
             if decision.action == RecoveryAction.KEEP and decision.target_node_id != curr_node_id:

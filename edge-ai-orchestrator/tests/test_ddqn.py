@@ -121,7 +121,7 @@ def test_export_shapes_and_missing_recovery(tmp_path):
         wide = list(csv.DictReader(handle))
     assert len(wide) == 100 and all(row["recovery_ddqn"] == "" for row in wide)
     assert len(list(tmp_path.glob("*.png"))) == 6
-    assert "response_ddqn WITH response_rules" in (tmp_path / "paired.sps").read_text()
+    assert "response_ddqn WITH response_preganplus" in (tmp_path / "paired.sps").read_text()
 
 
 def test_timeout_excludes_unresponsive_worker(service):

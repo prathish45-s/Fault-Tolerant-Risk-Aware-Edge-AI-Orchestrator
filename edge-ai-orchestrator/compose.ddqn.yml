@@ -1,6 +1,9 @@
 services:
   orchestrator:
     environment:
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      EDGE_PREGANPLUS: "${EDGE_PREGANPLUS:-0}"
       EDGE_DDQN_POLICY: "${EDGE_DDQN_POLICY:?Specify collect or the frozen policy file}"
     volumes:
       - type: bind

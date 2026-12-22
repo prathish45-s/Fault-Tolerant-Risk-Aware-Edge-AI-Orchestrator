@@ -5,7 +5,7 @@ set "PY=python"
 if exist ".venv\Scripts\python.exe" set "PY=.venv\Scripts\python.exe"
 set "PYTHONDONTWRITEBYTECODE=1"
 set "MPLCONFIGDIR=%CD%\local_runs\matplotlib-cache"
-echo Validation collection and training, then 200 measured runs - Risk-aware vs Double DQN.
+echo PreGAN+ frozen Docker adaptation vs Risk-Aware Double DQN - 200 matched evaluation runs.
 set "EDGE_PERFORMANCE=1"
 "%PY%" -u scripts\ddqn_benchmark.py %*
 set "RESULT=%ERRORLEVEL%"

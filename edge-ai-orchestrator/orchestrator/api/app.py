@@ -71,6 +71,7 @@ class OrchestratorService:
             SchedulingAlgorithm.FIXED_THRESHOLD: FixedThresholdScheduler(),
             SchedulingAlgorithm.PROPOSED_RISK_AWARE: ProposedRiskAwareScheduler(self.decision_engine)
         }
+        self.preganplus_sha256 = None
         self.policy_sha256 = None
         policy = os.getenv("EDGE_DDQN_POLICY")
         if policy:
@@ -81,6 +82,11 @@ class OrchestratorService:
                 scheduler = DoubleDQNScheduler(self.decision_engine, policy)
                 self.schedulers[SchedulingAlgorithm.RISK_AWARE_DDQN] = scheduler
                 self.policy_sha256 = scheduler.digest
+                if os.getenv("EDGE_PREGANPLUS") == "1":
+                    from orchestrator.scheduler.preganplus_frozen import PreGANPlacement
+                    baseline = PreGANPlacement(self.task_manager)
+                    self.schedulers[SchedulingAlgorithm.PREGAN_PLUS_FROZEN] = baseline
+                    self.preganplus_sha256 = baseline.model.digest
         self.execution_attempts: List[Dict[str, Any]] = []
         self.recovery_events: List[Dict[str, Any]] = []
         self.action_events: List[Dict[str, Any]] = []
@@ -103,6 +109,9 @@ class OrchestratorService:
             self._dispatched_epochs.clear()
             self._last_telemetry_persist.clear()
             self.node_monitor.reset_runtime_state()
+            pregan = self.schedulers.get(SchedulingAlgorithm.PREGAN_PLUS_FROZEN)
+            if pregan:
+                pregan.reset()
             rr = self.schedulers.get(SchedulingAlgorithm.ROUND_ROBIN)
             if rr is not None and hasattr(rr, "reset"):
                 rr.reset()
@@ -156,6 +165,34 @@ class OrchestratorService:
             self.node_monitor.register_node(n)
             self.db.save_telemetry(n)
 
+    def _apply_pregan_moves(self, decision):
+        # Called under the same lock as agent dispatch. Recheck every queued task
+        # since a worker may have claimed it during scheduler inference.
+        applied = 0
+        for tid, source, dest in decision.policy_trace.get("suggested_moves", []):
+            queued = self.task_manager.get_task(tid)
+            if (not queued or queued.algorithm != SchedulingAlgorithm.PREGAN_PLUS_FROZEN
+                    or queued.status != TaskStatus.SCHEDULED or queued.assigned_node_id != source
+                    or queued.migration_count):
+                continue
+            move = OrchestratorDecision(
+                task_id=tid, action=RecoveryAction.MIGRATE, source_node_id=source, target_node_id=dest,
+                selected_model_id=queued.model_id, rationale="PreGAN+ preemptive queued-task relocation")
+            queued.assigned_node_id = dest
+            queued.migration_count += 1
+            queued.scheduled_at = move.timestamp
+            self.task_manager.record_decision(move)
+            self.db.save_decision(move)
+            self.db.save_task(queued)
+            self.action_events.append({
+                "task_id": tid, "action": move.action.value, "source_node_id": source,
+                "target_node_id": dest, "original_model_id": queued.model_id,
+                "selected_model_id": queued.model_id, "reason": move.rationale,
+                "decision_time": move.timestamp,
+            })
+            applied += 1
+        decision.policy_trace["queued_moves"] = applied
+
     def submit_and_schedule(
         self,
         task: InferenceTask,
@@ -188,6 +225,8 @@ class OrchestratorService:
         self.task_manager.record_decision(decision)
         self.db.save_decision(decision)
         with self._event_lock:
+            if algorithm == SchedulingAlgorithm.PREGAN_PLUS_FROZEN:
+                self._apply_pregan_moves(decision)
             self.action_events.append({
                 "task_id": task.task_id,
                 "action": decision.action.value,
@@ -383,6 +422,7 @@ if HAS_FASTAPI:
             "status": "healthy",
             "db_records": orchestrator_service.db.count_persisted_records(),
             "policy_sha256": orchestrator_service.policy_sha256,
+            "preganplus_sha256": orchestrator_service.preganplus_sha256,
             "scheduling_algorithms": [algorithm.value for algorithm in orchestrator_service.schedulers],
         }
 
@@ -690,11 +730,11 @@ if HAS_FASTAPI:
         )
         if can_retry and task:
             telemetries = orchestrator_service.node_monitor.get_all_telemetries()
-            if task.algorithm.uses_risk_recovery:
+            if failed_node_id in telemetries:
                 from dataclasses import replace
-                if failed_node_id in telemetries:
-                    telemetries = dict(telemetries)
-                    telemetries[failed_node_id] = replace(telemetries[failed_node_id], is_available=False)
+                telemetries = dict(telemetries)
+                telemetries[failed_node_id] = replace(telemetries[failed_node_id], is_available=False)
+            if task.algorithm.uses_risk_recovery:
                 decision = orchestrator_service.decision_engine.decide(
                     task=task,
                     telemetries=telemetries,
@@ -702,9 +742,7 @@ if HAS_FASTAPI:
                     node_tiers=orchestrator_service.node_tiers
                 )
             else:
-                scheduler = orchestrator_service.schedulers.get(
-                    task.algorithm, orchestrator_service.schedulers[SchedulingAlgorithm.ROUND_ROBIN]
-                )
+                scheduler = orchestrator_service.schedulers[task.algorithm]
                 decision = scheduler.schedule(
                     task, telemetries, orchestrator_service.node_tiers, orchestrator_service.model_registry
                 )

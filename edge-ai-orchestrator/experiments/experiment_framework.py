@@ -42,12 +42,11 @@ from orchestrator.task_manager.models import SchedulingAlgorithm
 
 SCENARIOS = ("S1", "S2", "S3", "S4", "S5")
 ALGORITHMS = ("ROUND_ROBIN", "LEAST_LOADED", "FIXED_THRESHOLD", "PROPOSED_RISK_AWARE")
-PREGANPLUS_COMPARISON = ("PREGAN_PLUS_CORRECTED", SchedulingAlgorithm.PROPOSED_RISK_AWARE.value)
 
 COLLECTION = ("DDQN_COLLECT",)
-DDQN_PAIR = ("PROPOSED_RISK_AWARE", "RISK_AWARE_DDQN")
-SPECIAL_MODES = {"ddqn_train": COLLECTION, "ddqn200": DDQN_PAIR, "preganplus200": PREGANPLUS_COMPARISON}
-DDQN_SEEDS = {"ddqn_train": range(1000, 1010), "ddqn200": range(2000, 2020)}
+DDQN_PAIR = (SchedulingAlgorithm.PREGAN_PLUS_FROZEN.value, SchedulingAlgorithm.RISK_AWARE_DDQN.value)
+SPECIAL_MODES = {"ddqn_train": COLLECTION, "ddqn200": DDQN_PAIR, "preganplus200": DDQN_PAIR}
+DDQN_SEEDS = {"ddqn_train": range(1000, 1010), "ddqn200": range(3000, 3020), "preganplus200": range(3000, 3020)}
 
 CONTAINERS_BY_NODE = {
     "edge-node-1": "edge-node-1-low",
@@ -1058,7 +1057,7 @@ def _execute_single_run(
         "task_rows": task_rows,
         "recovery_rows": recovery_rows,
         **({"placements": [submitted_meta[t]["decision"] for t in task_ids]}
-           if algorithm in ("DDQN_COLLECT", "RISK_AWARE_DDQN") else {}),
+           if algorithm in COLLECTION + DDQN_PAIR else {}),
         "snapshots": {
             "run_id": run_id,
             "initial": initial_snapshot,
@@ -1083,6 +1082,7 @@ def _collect_metadata(base_url, docker_exe, seeds, tasks_per_run, run_rows, algo
     }
     if algorithms in (COLLECTION, DDQN_PAIR):
         tracked_files.update({
+            "preganplus_scheduler": os.path.join(PROJECT_ROOT, "orchestrator", "scheduler", "preganplus_frozen.py"),
             "ddqn_scheduler": os.path.join(PROJECT_ROOT, "orchestrator", "scheduler", "ddqn.py"),
             "trainer": os.path.join(CURRENT_DIR, "train_ddqn.py"),
             "compose_ddqn": os.path.join(PROJECT_ROOT, "compose.ddqn.yml"),
@@ -1361,6 +1361,31 @@ def _load_checkpoints(ckpt_path):
     return completed, records
 
 
+def policy_identities(records, algorithms, tasks_per_run):
+    """Verify that every dispatch used the same identified policy within each arm."""
+    digests = {}
+    for item in records:
+        algo = item["run_row"]["algorithm"]
+        placements = item.get("placements", [])
+        if (algo not in algorithms or len(placements) != tasks_per_run
+                or {p["task_id"] for p in placements} != {a["task_id"] for a in item["task_rows"]}):
+            raise ValueError("Missing or mismatched dispatch evidence")
+        for placement in placements:
+            digest = placement["policy_trace"]["policy_sha256"]
+            if digests.setdefault(algo, digest) != digest:
+                raise ValueError("Policy changed during benchmark")
+    if set(digests) != set(algorithms):
+        raise ValueError("Missing policy records")
+    if algorithms == DDQN_PAIR:
+        from orchestrator.scheduler.preganplus_frozen import FROZEN_SHA256
+        if (digests[DDQN_PAIR[0]] != FROZEN_SHA256 or not digests[DDQN_PAIR[1]]
+                or digests[DDQN_PAIR[1]] == FROZEN_SHA256):
+            raise ValueError("Expected distinct identified PreGAN+ and DDQN checkpoints")
+    elif digests[COLLECTION[0]] is not None:
+        raise ValueError("Expected exploration data")
+    return digests
+
+
 def _export_from_records(records, output_dir, base_url, docker_exe, seeds, tasks_per_run, algorithms=ALGORITHMS):
     ordered = sorted(
         records,
@@ -1381,11 +1406,22 @@ def _export_from_records(records, output_dir, base_url, docker_exe, seeds, tasks
     metadata = _collect_metadata(base_url, docker_exe, seeds, tasks_per_run, run_rows, algorithms)
     if algorithms in (COLLECTION, DDQN_PAIR):
         split = "validation" if algorithms == COLLECTION else "test"
-        digests = {p["policy_trace"]["policy_sha256"] for item in records for p in item.get("placements", [])}
-        if len(digests) != 1 or (None in digests) != (algorithms == COLLECTION):
-            raise ValueError("Missing or inconsistent policy identity")
+        identities = policy_identities(records, algorithms, tasks_per_run)
         metadata["dataset_split"] = split
-        metadata["policy_sha256"] = digests.pop()
+        metadata["policy_sha256"] = identities.get(DDQN_PAIR[1])
+        metadata["policy_hashes_sha256"] = identities
+        if algorithms == DDQN_PAIR:
+            baseline = [p["policy_trace"] for r in records if r["run_row"]["algorithm"] == DDQN_PAIR[0]
+                        for p in r["placements"]]
+            metadata["preganplus_transfer"] = {
+                "variant": "frozen Docker adaptation with simulator weights",
+                "initial_placements": len(baseline),
+                "cloud_fallbacks": sum("index" not in p for p in baseline),
+                "alerts": sum(bool(p.get("alert_slots")) for p in baseline),
+                "gan_accepted": sum(bool(p.get("gan_selected")) for p in baseline),
+                "queued_moves": sum(p.get("queued_moves", 0) for p in baseline),
+                "gan_changed_destination": sum(p.get("index") != p.get("gobi_index") for p in baseline),
+            }
         metadata["manifest_sha256"] = _file_sha256(os.path.join(
             os.path.dirname(TEST_MANIFEST_PATH), split + "_manifest.csv"))
     with open(os.path.join(output_dir, "experiment_metadata.json"), "w", encoding="utf-8") as handle:
@@ -1430,23 +1466,6 @@ def run_experiment(
             raise ValueError("DDQN requires --output-dir, standard seeds and 12 tasks per run")
         if not export_only and os.path.exists(output_dir) and os.listdir(output_dir):
             raise ValueError("DDQN requires a fresh directory to avoid mixing policies")
-    if mode == "preganplus200":
-        if output_dir is None:
-            raise ValueError("preganplus200 requires an explicit --output-dir")
-        if seed_values != list(range(20)):
-            raise ValueError("preganplus200 requires seeds 0 through 19")
-        if os.path.exists(output_dir):
-            ledger = os.path.join(output_dir, "checkpoints", "completed_runs.jsonl")
-            existing, _ = _load_checkpoints(ledger) if resume else ({}, [])
-            if not existing or any(key[2] not in algorithms for key in existing):
-                raise ValueError("Use a new output directory or resume an existing PreGAN+ benchmark")
-        if not export_only:
-            health = requests.get(f"{base_url}/health", timeout=5)
-            health.raise_for_status()
-            available = health.json().get("scheduling_algorithms", [])
-            if not set(algorithms).issubset(available):
-                raise RuntimeError("The API must register the corrected PreGAN+ policy before this benchmark can run")
-
     if output_dir is None:
         folder = RUN_MODES[mode][1]
         output_dir = os.path.join(PROJECT_ROOT, "experiments", "results", folder)
@@ -1472,6 +1491,10 @@ def run_experiment(
         if mode in DDQN_SEEDS:
             if not set(algorithms).issubset(health.json().get("scheduling_algorithms", [])):
                 raise RuntimeError("DDQN mode unavailable. Start the correct policy first.")
+            if algorithms == DDQN_PAIR:
+                from orchestrator.scheduler.preganplus_frozen import FROZEN_SHA256
+                if health.json().get("preganplus_sha256") != FROZEN_SHA256 or not health.json().get("policy_sha256"):
+                    raise RuntimeError("Both the pinned PreGAN+ adaptation and the trained DDQN must be loaded")
             samples = ddqn_manifest("validation" if mode == "ddqn_train" else "test")
         else:
             samples = _load_test_manifest()
@@ -1515,9 +1538,10 @@ def run_experiment(
                         needs_os_cleanup = True
                         needs_container_check = True
                         raise
-                    if mode in DDQN_SEEDS and algorithm != DDQN_PAIR[0]:
-                        expected = health.json().get("policy_sha256")
-                        if (algorithm == DDQN_PAIR[1] and not expected) or any(
+                    if mode in DDQN_SEEDS:
+                        expected = health.json().get("preganplus_sha256" if algorithm == DDQN_PAIR[0]
+                                                     else "policy_sha256")
+                        if (algorithm in DDQN_PAIR and not expected) or any(
                             p["policy_trace"]["policy_sha256"] != expected for p in result["placements"]
                         ):
                             raise RuntimeError("Unexpected DDQN policy change")
@@ -1573,8 +1597,8 @@ def main():
     args = parser.parse_args()
 
     if args.validate_only:
-        if args.mode == "preganplus200" and (args.output_dir is None or args.seeds is not None):
-            parser.error("preganplus200 validation requires --output-dir and uses seeds 0 through 19")
+        if args.mode in DDQN_SEEDS and (args.output_dir is None or args.seeds is not None):
+            parser.error("Use --output-dir and the standard seeds for validation")
         seeds = args.seeds or list(DDQN_SEEDS.get(args.mode, range(RUN_MODES[args.mode][0])))
         out_dir = args.output_dir or os.path.join(
             PROJECT_ROOT, "experiments", "results",

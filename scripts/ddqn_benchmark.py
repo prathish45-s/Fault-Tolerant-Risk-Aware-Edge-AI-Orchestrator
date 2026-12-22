@@ -1,5 +1,8 @@
 """Collect validation experience, train once, then compare frozen policies."""
+import argparse
 import hashlib
+from pathlib import Path
+import shutil
 import json
 import os
 import sys
@@ -14,22 +17,35 @@ from experiments.ddqn_report import export
 
 
 def main():
-    if len(sys.argv) != 1:
-        raise ValueError("Run without arguments. Each benchmark uses a fresh directory.")
+    parser = argparse.ArgumentParser(description="PreGAN+ frozen Docker adaptation vs Risk-Aware Double DQN")
+    parser.add_argument("--checkpoint", type=Path, help="Reuse a trusted validation-trained DDQN .pt file")
+    args = parser.parse_args()
+    if args.checkpoint:
+        from orchestrator.scheduler.ddqn import DoubleDQNScheduler
+        DoubleDQNScheduler(None, args.checkpoint)
+    from orchestrator.scheduler.preganplus_frozen import WEIGHTS, FROZEN_SHA256
+    if hashlib.sha256(WEIGHTS.read_bytes()).hexdigest() != FROZEN_SHA256:
+        raise ValueError("The pinned PreGAN+ tensors are missing or changed. Restore the project checkout.")
     check_assets(samples=True)
-    for split in ("validation", "test"):
+    for split in (("test",) if args.checkpoint else ("validation", "test")):
         ddqn_manifest(split)
     run(sys.executable, "-c", "import torch, matplotlib")
-    root = ROOT / "local_runs" / datetime.now().strftime("ddqn_%Y%m%d_%H%M%S")
+    root = ROOT / "local_runs" / datetime.now().strftime("preganplus_vs_ddqn_%Y%m%d_%H%M%S")
     policy_dir = root / "policy"
     policy_dir.mkdir(parents=True)
     policy = policy_dir / "ddqn.pt"
     os.environ["EDGE_DDQN_FOLDER"] = policy_dir.as_posix()
     print("Saving results in", root)
-    for mode in ("ddqn_train", "ddqn200"):
+    modes = ("ddqn_train", "ddqn200")
+    if args.checkpoint:
+        shutil.copyfile(args.checkpoint, policy)
+        modes = ("ddqn200",)
+        print("Reusing the frozen DDQN from", args.checkpoint)
+    for mode in modes:
         collecting = mode == "ddqn_train"
         folder = root / mode
         os.environ["EDGE_DDQN_POLICY"] = "collect" if collecting else "/policy/ddqn.pt"
+        os.environ["EDGE_PREGANPLUS"] = "0" if collecting else "1"
         start(samples=True, ddqn=True)
         if not collecting:
             digest = hashlib.sha256(policy.read_bytes()).hexdigest()
@@ -45,6 +61,8 @@ def main():
             if json.loads((folder / "experiment_metadata.json").read_text())["policy_sha256"] != digest:
                 raise RuntimeError("Results do not match the expected frozen policy")
             export(folder)
+            print("PreGAN+ frozen adaptation activity:",
+                  json.loads((folder / "experiment_metadata.json").read_text())["preganplus_transfer"])
             print("Open", folder / "comparison" / "paired.sps", "or the six PNG charts alongside it.")
 
 

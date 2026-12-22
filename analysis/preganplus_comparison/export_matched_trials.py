@@ -1,9 +1,13 @@
-"""Export a complete, integrity-validated live PreGAN+ and Proposed trial matrix."""
+"""Export a complete, integrity-validated live PreGAN+ and Risk-Aware Double DQN trial matrix."""
 
 import argparse
 from itertools import product
 import json
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "edge-ai-orchestrator"))
+from experiments.ddqn_report import export, LABELS
+from experiments.experiment_framework import DDQN_PAIR, DDQN_SEEDS
 
 import matplotlib
 matplotlib.use("Agg")
@@ -14,7 +18,7 @@ import pyreadstat
 
 
 SCENARIOS = ("S1", "S2", "S3", "S4", "S5")
-ALGORITHMS = {"PREGAN_PLUS_CORRECTED": "PreGAN+ (corrected port)", "PROPOSED_RISK_AWARE": "Proposed"}
+ALGORITHMS = dict(zip(DDQN_PAIR, LABELS))
 METRICS = {
     "mean_inference_latency_ms": ("Mean inference latency (ms)", "Lower is better"),
     "mean_latency_ms": ("Scenario-wise end-to-end response time (ms)", "Lower is better"),
@@ -27,14 +31,15 @@ IDENTIFIERS = ["run_id", "scenario", "seed", "algorithm"]
 
 
 def load_trials(trial_dir):
+    export(trial_dir)
     audit = json.loads((trial_dir / "integrity_validation.json").read_text(encoding="utf-8"))
     if audit.get("status") != "PASS" or audit.get("run_count") != 200 or audit.get("matched_blocks") != 100:
         raise ValueError("Expected a passing integrity report for 200 runs and 100 matched blocks")
     raw = pd.read_csv(trial_dir / "run_metrics_long.csv")
     trials = raw[IDENTIFIERS + list(METRICS)].copy()
     blocks = list(trials[["scenario", "seed", "algorithm"]].itertuples(index=False, name=None))
-    if len(blocks) != 200 or set(blocks) != set(product(SCENARIOS, range(20), ALGORITHMS)):
-        raise ValueError("Expected one run per scenario, seed (0–19), and requested algorithm")
+    if len(blocks) != 200 or set(blocks) != set(product(SCENARIOS, DDQN_SEEDS["ddqn200"], ALGORITHMS)):
+        raise ValueError("Expected one run per scenario, seed (3000–3019), and requested algorithm")
     if trials.run_id.isna().any() or not trials.run_id.is_unique:
         raise ValueError("Expected a unique, non-missing identifier for every run")
     for metric in METRICS:

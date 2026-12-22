@@ -1,5 +1,6 @@
 """Generate descriptive figures and paired SPSS/PSPP data from validated evaluations."""
 import csv
+from itertools import product
 import json
 import math
 import statistics
@@ -22,7 +23,7 @@ GUARDRAILS = [
     ("recovery_attempt_count", "attempts", "Recovery attempts"),
     ("recovery_success_rate_pct", "success", "Recovery success (%)"),
 ]
-LABELS = ("Risk-aware rules", "Risk-aware Double DQN")
+LABELS = ("PreGAN+ (frozen Docker adaptation)", "Risk-Aware Double DQN")
 
 
 def render(rows, dest):
@@ -30,8 +31,11 @@ def render(rows, dest):
     matplotlib.use("Agg")
     from matplotlib import pyplot as plt
 
+    expected = set(product(SCENARIOS, DDQN_SEEDS["ddqn200"], DDQN_PAIR))
+    if set(rows) != expected:
+        raise ValueError("Require exactly 100 matched PreGAN+ and Double DQN pairs")
     dest.mkdir(exist_ok=True)
-    fields = ["scenario", "seed"] + [m + suffix for _, m, _ in METRICS + GUARDRAILS for suffix in ("_rules", "_ddqn")]
+    fields = ["scenario", "seed"] + [m + suffix for _, m, _ in METRICS + GUARDRAILS for suffix in ("_preganplus", "_ddqn")]
     wide = []
     for scenario in SCENARIOS:
         for seed in DDQN_SEEDS["ddqn200"]:
@@ -48,10 +52,11 @@ def render(rows, dest):
     syntax[-1] += "."
     syntax.append("BEGIN DATA")
     syntax += [" ".join("." if v is None else str(v) for v in r) for r in wide]
-    syntax += ["END DATA.", "SORT CASES BY scenario.", "SPLIT FILE BY scenario.",
+    syntax += ["END DATA.", "TITLE 'PreGAN+ (frozen Docker adaptation) vs Risk-Aware Double DQN'.",
+               "SORT CASES BY scenario.", "SPLIT FILE BY scenario.",
                "DESCRIPTIVES VARIABLES=" + " ".join(fields[2:14]) + ".",
                "DESCRIPTIVES VARIABLES=" + " ".join(fields[14:]) + ".",
-               "T-TEST PAIRS=response_ddqn WITH response_rules (PAIRED) /CRITERIA=CI(.95).",
+               "T-TEST PAIRS=response_ddqn WITH response_preganplus (PAIRED) /CRITERIA=CI(.95).",
                "SPLIT FILE OFF."]
     # Use complete five-scenario sets to weight each seed equally in the primary comparison.
     primary = []
@@ -61,12 +66,12 @@ def render(rows, dest):
             primary.append([seed, *[statistics.fmean(column) for column in zip(*pairs)]])
     with (dest / "seed_response.csv").open("w", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["seed", "rules_ms", "ddqn_ms", "ddqn_minus_rules_ms"])
-        writer.writerows([s, rules, ddqn, ddqn-rules] for s, rules, ddqn in primary)
+        writer.writerow(["seed", "preganplus_ms", "ddqn_ms", "ddqn_minus_preganplus_ms"])
+        writer.writerows([s, preganplus, ddqn, ddqn-preganplus] for s, preganplus, ddqn in primary)
     if len(primary) >= 2:
-        syntax += ["NEW FILE.", "DATA LIST FREE / seed rules_ms ddqn_ms.", "BEGIN DATA"]
+        syntax += ["NEW FILE.", "DATA LIST FREE / seed preganplus_ms ddqn_ms.", "BEGIN DATA"]
         syntax += [" ".join(map(str, r)) for r in primary]
-        syntax += ["END DATA.", "T-TEST PAIRS=ddqn_ms WITH rules_ms (PAIRED) /CRITERIA=CI(.95)."]
+        syntax += ["END DATA.", "T-TEST PAIRS=ddqn_ms WITH preganplus_ms (PAIRED) /CRITERIA=CI(.95)."]
     (dest / "paired.sps").write_text("\n".join(syntax) + "\n", encoding="utf8")
     for number, (_, metric, title) in enumerate(METRICS, 1):
         fig, ax = plt.subplots(figsize=(10, 5.2), layout="constrained")
@@ -93,12 +98,36 @@ def render(rows, dest):
 
 def export(folder):
     meta = json.loads((folder / "experiment_metadata.json").read_text())
-    if meta["dataset_split"] != "test" or not meta["policy_sha256"]:
-        raise ValueError("Missing test split or policy identity")
+    from orchestrator.scheduler.preganplus_frozen import FROZEN_SHA256
+    from experiments.experiment_framework import policy_identities
+
+    if (meta.get("dataset_split") != "test" or not meta.get("policy_sha256")
+            or meta.get("policy_hashes_sha256") != dict(zip(DDQN_PAIR, [FROZEN_SHA256, meta["policy_sha256"]]))):
+        raise ValueError("This report requires fresh PreGAN+ and DDQN data. Historical comparisons are incompatible.")
+    with (folder / "checkpoints" / "completed_runs.jsonl").open(encoding="utf8") as f:
+        records = [json.loads(line) for line in f if line.strip()]
+    if len(records) != 200 or policy_identities(records, DDQN_PAIR, 12) != meta["policy_hashes_sha256"]:
+        raise ValueError("Missing dispatch records or mismatched checkpoints")
     validate_dataset(str(folder), DDQN_SEEDS["ddqn200"], 12, DDQN_PAIR)
     with (folder / "run_metrics_long.csv").open(newline="") as f:
         rows = {(r["scenario"], int(r["seed"]), r["algorithm"]): r for r in csv.DictReader(f)}
+    for record in records:
+        run = record["run_row"]
+        key = (run["scenario"], run["seed"], run["algorithm"])
+        if rows[key]["run_id"] != run["run_id"]:
+            raise ValueError("Unmatched run ID in policy ledger")
+        for col, _, _ in METRICS + GUARDRAILS:
+            raw = rows[key][col]
+            if (float(raw) if raw else None) != run[col]:
+                raise ValueError(f"Conflicting measured value for {col} in {key}")
+    if len({r["run_row"]["run_id"] for r in records}) != 200:
+        raise ValueError("Duplicate runs in dispatch ledger")
     render(rows, folder / "comparison")
+    audit = meta["preganplus_transfer"]
+    (folder / "comparison" / "baseline_activity.json").write_text(
+        json.dumps(audit, indent=2) + "\n", encoding="utf8")
+    if not audit["gan_changed_destination"] and not audit["queued_moves"]:
+        print("Caution: no initial destination changed through the GAN. Report this limitation.")
 
 
 if __name__ == "__main__":
