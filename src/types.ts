@@ -88,6 +88,7 @@ export interface OrchestratorDecision {
 }
 
 export interface ClusterState {
+  schedulingAlgorithms?: string[];
   nodes: EdgeNodeTelemetry[];
   cloudWorker: EdgeNodeTelemetry | null;
   tasks: InferenceTask[];

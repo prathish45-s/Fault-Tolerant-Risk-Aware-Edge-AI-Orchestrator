@@ -18,6 +18,7 @@ import {
 import { ModelProfile, InferenceTask, OrchestratorDecision, EdgeNodeTelemetry } from '../types';
 
 interface InferenceStudioProps {
+  ddqnAvailable?: boolean;
   models: ModelProfile[];
   nodes: EdgeNodeTelemetry[];
   onSubmitTask: (taskParams: {
@@ -84,6 +85,7 @@ const SAMPLE_PRESETS = [
 
 export const InferenceStudio: React.FC<InferenceStudioProps> = ({
   models,
+  ddqnAvailable,
   nodes,
   onSubmitTask,
   onClaimCompletion
@@ -93,6 +95,11 @@ export const InferenceStudio: React.FC<InferenceStudioProps> = ({
   const [minAccuracyPct, setMinAccuracyPct] = useState<number>(67);
   const [selectedModelId, setSelectedModelId] = useState<string>('mobilenet_v3_small');
   const [selectedAlgorithm, setSelectedAlgorithm] = useState<string>('PROPOSED_RISK_AWARE');
+  React.useEffect(() => {
+    if (!ddqnAvailable && selectedAlgorithm === 'RISK_AWARE_DDQN') {
+      setSelectedAlgorithm('PROPOSED_RISK_AWARE');
+    }
+  }, [ddqnAvailable, selectedAlgorithm]);
   const [imageFile, setImageFile] = useState<File | null>(null);
   
   const [isDispatching, setIsDispatching] = useState<boolean>(false);
@@ -285,6 +292,7 @@ export const InferenceStudio: React.FC<InferenceStudioProps> = ({
                 <option value="LEAST_LOADED">Least Loaded</option>
                 <option value="FIXED_THRESHOLD">Fixed Threshold</option>
                 <option value="PROPOSED_RISK_AWARE">Proposed Risk Aware</option>
+                {ddqnAvailable && <option value="RISK_AWARE_DDQN">Risk-aware Double DQN</option>}
               </select>
             </div>
 

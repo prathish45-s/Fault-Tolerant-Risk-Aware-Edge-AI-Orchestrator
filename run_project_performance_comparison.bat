@@ -5,8 +5,9 @@ set "PY=python"
 if exist ".venv\Scripts\python.exe" set "PY=.venv\Scripts\python.exe"
 set "PYTHONDONTWRITEBYTECODE=1"
 set "MPLCONFIGDIR=%CD%\local_runs\matplotlib-cache"
-echo PreGAN+ vs Proposed - hypothetical baseline comparison.
-"%PY%" -u scripts\performance_comparison\run_full_performance_comparison.py %*
+echo Validation collection and training, then 200 measured runs - Risk-aware vs Double DQN.
+set "EDGE_PERFORMANCE=1"
+"%PY%" -u scripts\ddqn_benchmark.py %*
 set "RESULT=%ERRORLEVEL%"
 popd
 pause

@@ -1,0 +1,9 @@
+services:
+  orchestrator:
+    environment:
+      EDGE_DDQN_POLICY: "${EDGE_DDQN_POLICY:?Specify collect or the frozen policy file}"
+    volumes:
+      - type: bind
+        source: "${EDGE_DDQN_FOLDER:?Specify the policy directory}"
+        target: /policy
+        read_only: true

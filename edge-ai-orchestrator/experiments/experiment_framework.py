@@ -44,6 +44,11 @@ SCENARIOS = ("S1", "S2", "S3", "S4", "S5")
 ALGORITHMS = ("ROUND_ROBIN", "LEAST_LOADED", "FIXED_THRESHOLD", "PROPOSED_RISK_AWARE")
 PREGANPLUS_COMPARISON = ("PREGAN_PLUS_CORRECTED", SchedulingAlgorithm.PROPOSED_RISK_AWARE.value)
 
+COLLECTION = ("DDQN_COLLECT",)
+DDQN_PAIR = ("PROPOSED_RISK_AWARE", "RISK_AWARE_DDQN")
+SPECIAL_MODES = {"ddqn_train": COLLECTION, "ddqn200": DDQN_PAIR, "preganplus200": PREGANPLUS_COMPARISON}
+DDQN_SEEDS = {"ddqn_train": range(1000, 1010), "ddqn200": range(2000, 2020)}
+
 CONTAINERS_BY_NODE = {
     "edge-node-1": "edge-node-1-low",
     "edge-node-2": "edge-node-2-medium",
@@ -219,6 +224,24 @@ def _docker(docker_exe, *args, timeout=30, check=True):
     return result
 
 
+def ddqn_manifest(split, tasks=12):
+    folder = os.path.dirname(TEST_MANIFEST_PATH)
+    paths = {name: os.path.join(folder, name + "_manifest.csv") for name in ("test", "validation")}
+    ids = {}
+    for name, path in paths.items():
+        with open(path, newline="", encoding="utf-8-sig") as handle:
+            rows = list(csv.DictReader(handle))
+        ids[name] = {row["sample_id"] for row in rows}
+        if len(ids[name]) != len(rows) or any(row["split"] != name for row in rows):
+            raise ValueError(f"Invalid {name} manifest")
+    if ids["test"] & ids["validation"]:
+        raise ValueError("Training and evaluation samples overlap")
+    samples = _load_test_manifest(paths[split])
+    if len(samples) != len(ids[split]) or len(samples) < tasks:
+        raise ValueError(f"Restore all {split} images before benchmarking")
+    return samples
+
+
 def _load_test_manifest(manifest_path=TEST_MANIFEST_PATH):
     if not os.path.isfile(manifest_path):
         raise FileNotFoundError(f"Test dataset manifest not found: {manifest_path}")
@@ -226,7 +249,7 @@ def _load_test_manifest(manifest_path=TEST_MANIFEST_PATH):
     samples = []
     with open(manifest_path, newline="", encoding="utf-8") as handle:
         for row in csv.DictReader(handle):
-            abs_path = os.path.abspath(os.path.join(manifest_dir, row["image_path"]))
+            abs_path = os.path.abspath(os.path.join(manifest_dir, row["image_path"].replace(chr(92), os.sep)))
             if os.path.isfile(abs_path):
                 samples.append({
                     "sample_id": row["sample_id"],
@@ -1034,6 +1057,8 @@ def _execute_single_run(
         "run_row": run_row,
         "task_rows": task_rows,
         "recovery_rows": recovery_rows,
+        **({"placements": [submitted_meta[t]["decision"] for t in task_ids]}
+           if algorithm in ("DDQN_COLLECT", "RISK_AWARE_DDQN") else {}),
         "snapshots": {
             "run_id": run_id,
             "initial": initial_snapshot,
@@ -1056,6 +1081,13 @@ def _collect_metadata(base_url, docker_exe, seeds, tasks_per_run, run_rows, algo
         "decision_weights": os.path.join(PROJECT_ROOT, "config", "decision_weights.json"),
         "test_manifest": TEST_MANIFEST_PATH,
     }
+    if algorithms in (COLLECTION, DDQN_PAIR):
+        tracked_files.update({
+            "ddqn_scheduler": os.path.join(PROJECT_ROOT, "orchestrator", "scheduler", "ddqn.py"),
+            "trainer": os.path.join(CURRENT_DIR, "train_ddqn.py"),
+            "compose_ddqn": os.path.join(PROJECT_ROOT, "compose.ddqn.yml"),
+            "compose_performance": os.path.join(PROJECT_ROOT, "compose.performance.yml"),
+        })
     checkpoints = {
         name: _file_sha256(os.path.join(checkpoint_dir, name))
         for name in (
@@ -1084,7 +1116,7 @@ def _collect_metadata(base_url, docker_exe, seeds, tasks_per_run, run_rows, algo
                 "S4": "Network degradation (Linux tc netem egress delay 350ms +/- 50ms normal + 3% loss on edge-node-1-low eth0)",
                 "S5": (
                     "Sudden node failure after batch 1 (the same edge node in each pair, rotated by seed)"
-                    if algorithms == PREGANPLUS_COMPARISON else
+                    if algorithms in SPECIAL_MODES.values() else
                     "Sudden node failure (mid-run docker stop -t 1 on active edge node carrying batch-1 tasks)"
                 ),
             },
@@ -1149,9 +1181,19 @@ def validate_dataset(output_dir, expected_seeds, expected_tasks_per_run, algorit
         assert {r["algorithm"] for r in members} == set(algorithms), f"Block {block} missing algorithms"
         assert {int(r["run_order"]) for r in members} == set(range(1, len(algorithms) + 1)), f"Block {block} invalid run_order"
         assert len({(r["seed"], r["scenario"]) for r in members}) == 1, f"Block {block} mixes seed/scenario"
-        if algorithms == PREGANPLUS_COMPARISON and members[0]["scenario"] == "S5":
+        if algorithms in SPECIAL_MODES.values() and members[0]["scenario"] == "S5":
             target = EDGE_NODES[int(members[0]["seed"]) % len(EDGE_NODES)]
             assert all(r["s5_target_node"] == target for r in members), f"Block {block} used a different S5 target"
+
+    if algorithms == DDQN_PAIR:
+        workloads = {r["run_id"]: set() for r in runs}
+        for t in tasks:
+            workloads[t["run_id"]].add((t["task_id"].rsplit("-task-", 1)[1], t["sample_id"],
+                                         t["deadline_ms"], t["min_accuracy_pct"], t["requested_model"]))
+        for block in expected_blocks:
+            left, right = [workloads[r["run_id"]] for r in runs if r["paired_block_id"] == block]
+            if left != right or len(left) != expected_tasks_per_run:
+                raise ValueError(f"Unmatched workload in {block}")
 
     by_run = {r["run_id"]: r for r in runs}
     attempt_ids = [r["execution_attempt_id"] for r in tasks]
@@ -1337,6 +1379,15 @@ def _export_from_records(records, output_dir, base_url, docker_exe, seeds, tasks
     _write_csv(os.path.join(output_dir, "recovery_events.csv"), RECOVERY_COLUMNS, recovery_rows)
 
     metadata = _collect_metadata(base_url, docker_exe, seeds, tasks_per_run, run_rows, algorithms)
+    if algorithms in (COLLECTION, DDQN_PAIR):
+        split = "validation" if algorithms == COLLECTION else "test"
+        digests = {p["policy_trace"]["policy_sha256"] for item in records for p in item.get("placements", [])}
+        if len(digests) != 1 or (None in digests) != (algorithms == COLLECTION):
+            raise ValueError("Missing or inconsistent policy identity")
+        metadata["dataset_split"] = split
+        metadata["policy_sha256"] = digests.pop()
+        metadata["manifest_sha256"] = _file_sha256(os.path.join(
+            os.path.dirname(TEST_MANIFEST_PATH), split + "_manifest.csv"))
     with open(os.path.join(output_dir, "experiment_metadata.json"), "w", encoding="utf-8") as handle:
         json.dump(metadata, handle, indent=2)
 
@@ -1349,6 +1400,8 @@ RUN_MODES = {
     "pilot200": (10, "pilot_200"),
     "full600": (30, "final_600"),
     "preganplus200": (20, "preganplus_200"),
+    "ddqn_train": (10, "ddqn_train"),
+    "ddqn200": (20, "ddqn_200"),
 }
 
 
@@ -1367,11 +1420,16 @@ def run_experiment(
     base_url = (base_url or os.getenv("ORCHESTRATOR_URL", "http://127.0.0.1:8000")).rstrip("/")
     docker_exe = docker_exe or _default_docker_exe()
     if seeds is None:
-        seed_values = list(range(RUN_MODES[mode][0]))
+        seed_values = list(DDQN_SEEDS.get(mode, range(RUN_MODES[mode][0])))
     else:
         seed_values = list(seeds)
 
-    algorithms = PREGANPLUS_COMPARISON if mode == "preganplus200" else ALGORITHMS
+    algorithms = SPECIAL_MODES.get(mode, ALGORITHMS)
+    if mode in DDQN_SEEDS:
+        if not output_dir or seed_values != list(DDQN_SEEDS[mode]) or tasks_per_run != 12:
+            raise ValueError("DDQN requires --output-dir, standard seeds and 12 tasks per run")
+        if not export_only and os.path.exists(output_dir) and os.listdir(output_dir):
+            raise ValueError("DDQN requires a fresh directory to avoid mixing policies")
     if mode == "preganplus200":
         if output_dir is None:
             raise ValueError("preganplus200 requires an explicit --output-dir")
@@ -1404,14 +1462,19 @@ def run_experiment(
                 os.remove(stale_path)
 
     completed_map, records = _load_checkpoints(ckpt_path) if (resume or export_only) else ({}, [])
-    if mode == "preganplus200" and any(key[2] not in algorithms for key in completed_map):
+    if mode in SPECIAL_MODES and any(key[2] not in algorithms for key in completed_map):
         raise ValueError("The output directory contains checkpoints from a different experiment")
 
     if not export_only:
         session = requests.Session()
         health = session.get(f"{base_url}/health", timeout=5)
         health.raise_for_status()
-        samples = _load_test_manifest()
+        if mode in DDQN_SEEDS:
+            if not set(algorithms).issubset(health.json().get("scheduling_algorithms", [])):
+                raise RuntimeError("DDQN mode unavailable. Start the correct policy first.")
+            samples = ddqn_manifest("validation" if mode == "ddqn_train" else "test")
+        else:
+            samples = _load_test_manifest()
         image_cache = ImageCache()
 
         total_runs = len(seed_values) * len(SCENARIOS) * len(algorithms)
@@ -1445,13 +1508,19 @@ def run_experiment(
                             cleanup_os=needs_os_cleanup,
                             check_containers=needs_container_check,
                             include_docker_stats=include_docker_stats,
-                            fixed_s5_target=EDGE_NODES[seed % len(EDGE_NODES)] if mode == "preganplus200" else None,
+                            fixed_s5_target=EDGE_NODES[seed % len(EDGE_NODES)] if mode in SPECIAL_MODES else None,
                             record_telemetry=record_telemetry,
                         )
                     except Exception:
                         needs_os_cleanup = True
                         needs_container_check = True
                         raise
+                    if mode in DDQN_SEEDS and algorithm != DDQN_PAIR[0]:
+                        expected = health.json().get("policy_sha256")
+                        if (algorithm == DDQN_PAIR[1] and not expected) or any(
+                            p["policy_trace"]["policy_sha256"] != expected for p in result["placements"]
+                        ):
+                            raise RuntimeError("Unexpected DDQN policy change")
                     needs_os_cleanup = False
                     needs_container_check = scenario_id == "S5"
                     elapsed = time.perf_counter() - t0
@@ -1506,12 +1575,12 @@ def main():
     if args.validate_only:
         if args.mode == "preganplus200" and (args.output_dir is None or args.seeds is not None):
             parser.error("preganplus200 validation requires --output-dir and uses seeds 0 through 19")
-        seeds = args.seeds or list(range(RUN_MODES[args.mode][0]))
+        seeds = args.seeds or list(DDQN_SEEDS.get(args.mode, range(RUN_MODES[args.mode][0])))
         out_dir = args.output_dir or os.path.join(
             PROJECT_ROOT, "experiments", "results",
             RUN_MODES[args.mode][1],
         )
-        algorithms = PREGANPLUS_COMPARISON if args.mode == "preganplus200" else ALGORITHMS
+        algorithms = SPECIAL_MODES.get(args.mode, ALGORITHMS)
         res = validate_dataset(out_dir, seeds, args.tasks, algorithms)
         print(json.dumps(res, indent=2))
         return

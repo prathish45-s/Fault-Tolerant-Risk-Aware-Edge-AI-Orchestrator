@@ -37,6 +37,12 @@ class SchedulingAlgorithm(str, Enum):
     LEAST_LOADED = "LEAST_LOADED"
     FIXED_THRESHOLD = "FIXED_THRESHOLD"
     PROPOSED_RISK_AWARE = "PROPOSED_RISK_AWARE"
+    DDQN_COLLECT = "DDQN_COLLECT"
+    RISK_AWARE_DDQN = "RISK_AWARE_DDQN"
+
+    @property
+    def uses_risk_recovery(self):
+        return self in (self.PROPOSED_RISK_AWARE, self.DDQN_COLLECT, self.RISK_AWARE_DDQN)
 
 @dataclass
 class EdgeNodeTelemetry:
@@ -167,6 +173,7 @@ class OrchestratorDecision:
     rationale: str = ""
     scoring_breakdown: Dict[str, float] = field(default_factory=dict)
     sla_feasibility: bool = True
+    policy_trace: Optional[Dict[str, Any]] = None
 
     def to_dict(self) -> Dict[str, Any]:
         res = asdict(self)

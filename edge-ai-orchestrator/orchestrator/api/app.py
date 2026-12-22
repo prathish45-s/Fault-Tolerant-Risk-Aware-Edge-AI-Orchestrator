@@ -71,6 +71,16 @@ class OrchestratorService:
             SchedulingAlgorithm.FIXED_THRESHOLD: FixedThresholdScheduler(),
             SchedulingAlgorithm.PROPOSED_RISK_AWARE: ProposedRiskAwareScheduler(self.decision_engine)
         }
+        self.policy_sha256 = None
+        policy = os.getenv("EDGE_DDQN_POLICY")
+        if policy:
+            from orchestrator.scheduler.ddqn import DoubleDQNScheduler
+            if policy == "collect":
+                self.schedulers[SchedulingAlgorithm.DDQN_COLLECT] = DoubleDQNScheduler(self.decision_engine)
+            else:
+                scheduler = DoubleDQNScheduler(self.decision_engine, policy)
+                self.schedulers[SchedulingAlgorithm.RISK_AWARE_DDQN] = scheduler
+                self.policy_sha256 = scheduler.digest
         self.execution_attempts: List[Dict[str, Any]] = []
         self.recovery_events: List[Dict[str, Any]] = []
         self.action_events: List[Dict[str, Any]] = []
@@ -153,6 +163,8 @@ class OrchestratorService:
     ) -> Tuple[InferenceTask, OrchestratorDecision]:
         from dataclasses import replace as dc_replace
 
+        if algorithm not in self.schedulers:
+            raise ValueError(f"Unavailable algorithm: {algorithm}")
         task.algorithm = algorithm
         self.task_manager.submit_task(task)
         raw_telemetries = self.node_monitor.get_all_telemetries()
@@ -170,7 +182,7 @@ class OrchestratorService:
                 node_tiers=self.node_tiers
             )
         else:
-            scheduler = self.schedulers.get(algorithm, self.schedulers[SchedulingAlgorithm.ROUND_ROBIN])
+            scheduler = self.schedulers[algorithm]
             decision = scheduler.schedule(task, telemetries, self.node_tiers, self.model_registry)
 
         self.task_manager.record_decision(decision)
@@ -370,6 +382,7 @@ if HAS_FASTAPI:
         return {
             "status": "healthy",
             "db_records": orchestrator_service.db.count_persisted_records(),
+            "policy_sha256": orchestrator_service.policy_sha256,
             "scheduling_algorithms": [algorithm.value for algorithm in orchestrator_service.schedulers],
         }
 
@@ -400,8 +413,14 @@ if HAS_FASTAPI:
                 meta.pop("image_base64", None)
                 td["input_data_meta"] = meta
             tasks.append(td)
-        decisions = [decision.to_dict() for decision in orchestrator_service.task_manager.get_decision_history()]
+        decisions = []
+        for decision in orchestrator_service.task_manager.get_decision_history():
+            item = decision.to_dict()
+            # Only the submitter needs the replay features. Avoid recurring state polling overhead.
+            item.pop("policy_trace", None)
+            decisions.append(item)
         return {
+            "schedulingAlgorithms": [algo.value for algo in orchestrator_service.schedulers],
             "nodes": _camelize(nodes),
             "cloudWorker": _camelize(cloud_worker),
             "tasks": _camelize(tasks),
@@ -671,7 +690,11 @@ if HAS_FASTAPI:
         )
         if can_retry and task:
             telemetries = orchestrator_service.node_monitor.get_all_telemetries()
-            if task.algorithm == SchedulingAlgorithm.PROPOSED_RISK_AWARE:
+            if task.algorithm.uses_risk_recovery:
+                from dataclasses import replace
+                if failed_node_id in telemetries:
+                    telemetries = dict(telemetries)
+                    telemetries[failed_node_id] = replace(telemetries[failed_node_id], is_available=False)
                 decision = orchestrator_service.decision_engine.decide(
                     task=task,
                     telemetries=telemetries,

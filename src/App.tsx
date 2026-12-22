@@ -205,6 +205,7 @@ export default function App() {
 
         {activeTab === 'inference' && clusterState && (
           <InferenceStudio
+            ddqnAvailable={clusterState.schedulingAlgorithms?.includes('RISK_AWARE_DDQN')}
             models={clusterState.models}
             nodes={clusterState.nodes}
             onSubmitTask={handleSubmitTask}

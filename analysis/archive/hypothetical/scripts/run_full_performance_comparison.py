@@ -63,7 +63,7 @@ def run_full(output):
 
 def publish_spss(result):
     """Publish the latest comparison SPSS files to the project results folder."""
-    target = runner.PROJECT_ROOT / "comparison_200_samples" / "spss"
+    target = Path(__file__).resolve().parents[1] / "reproduced_hypothetical" / "spss"
     target.mkdir(parents=True, exist_ok=True)
     source = result / "spss"
     for name in ("comparison.csv", "comparison.sav", "proposed_analysis.spv"):
@@ -85,8 +85,8 @@ def publish_spss(result):
         "`spss/proposed_analysis.spv` for the statistical output. "
         "`spss/proposed_analysis.sps` contains the analysis commands.\n"
         f"\n[Benchmark evidence and normalization](../{evidence}/README.md)\n"
-        "\nRun `run_project_performance_comparison.bat` from the project root "
-        "to generate a fresh comparison and update this SPSS folder.\n"
+        "\nArchived simulated baseline analysis. Do not use "
+        "as a measured comparison.\n"
     )
     (target.parent / "README.md").write_text(readme, encoding="utf-8")
     return target

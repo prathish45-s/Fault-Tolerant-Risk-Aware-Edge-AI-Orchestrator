@@ -162,7 +162,10 @@ def run_dashboard():
                     SchedulingAlgorithm.PROPOSED_RISK_AWARE.value,
                     SchedulingAlgorithm.ROUND_ROBIN.value,
                     SchedulingAlgorithm.LEAST_LOADED.value,
-                    SchedulingAlgorithm.FIXED_THRESHOLD.value
+                    SchedulingAlgorithm.FIXED_THRESHOLD.value,
+                    *([SchedulingAlgorithm.RISK_AWARE_DDQN.value]
+                      if SchedulingAlgorithm.RISK_AWARE_DDQN.value in state.get("schedulingAlgorithms", [])
+                      else []),
                 ]
             )
             submitted = st.form_submit_button("🚀 Dispatch Task")

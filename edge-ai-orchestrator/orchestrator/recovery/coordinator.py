@@ -70,11 +70,15 @@ class RecoveryCoordinator:
             for nid, node in telemetries.items()
         }
 
-        def _decide_for_task(task_obj: InferenceTask, curr_node_id: Optional[str]) -> OrchestratorDecision:
-            if task_obj.algorithm == SchedulingAlgorithm.PROPOSED_RISK_AWARE or not schedulers:
+        def _decide_for_task(task_obj: InferenceTask, curr_node_id: Optional[str], timed_out=False) -> OrchestratorDecision:
+            if task_obj.algorithm.uses_risk_recovery or not schedulers:
+                candidates = recovery_nodes
+                if timed_out and curr_node_id in candidates:
+                    candidates = dict(recovery_nodes)
+                    candidates[curr_node_id] = replace(candidates[curr_node_id], is_available=False)
                 decision = self.decision_engine.decide(
                     task=task_obj,
-                    telemetries=recovery_nodes,
+                    telemetries=candidates,
                     cloud_worker=self.node_monitor.cloud_worker,
                     node_tiers=node_tiers,
                 )
@@ -108,7 +112,7 @@ class RecoveryCoordinator:
                     f"Execution timed out (> {self.execution_timeout_seconds}s)"
                 )
                 if can_retry and updated_task:
-                    dec = _decide_for_task(updated_task, curr_node)
+                    dec = _decide_for_task(updated_task, curr_node, timed_out=True)
                     self.task_manager.record_decision(dec)
                     self._apply_decision(updated_task, dec)
                     recovery_decisions.append(dec)
@@ -136,9 +140,9 @@ class RecoveryCoordinator:
                     recovery_decisions.append(dec)
                 continue
 
-            # Proactive risk escalation applies only to PROPOSED_RISK_AWARE
+            # Proactive risk escalation is shared by rule-based and learned placements
             if (
-                task.algorithm == SchedulingAlgorithm.PROPOSED_RISK_AWARE
+                task.algorithm.uses_risk_recovery
                 and curr_node
                 and curr_node in telemetries
                 and task.migration_count < self.task_manager.max_retries

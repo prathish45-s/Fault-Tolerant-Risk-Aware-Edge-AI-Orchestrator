@@ -4,6 +4,12 @@ A fault-tolerant, risk-aware multi-action orchestrator for continuous PyTorch im
 
 ---
 
+## Measured Double DQN comparison
+
+Run **run_project_performance_comparison.bat** after preparing the Oxford Pet data and both classifiers. It gathers 50 validation runs, trains a constrained Double DQN scheduler, freezes it and compares it with the existing risk-aware scheduler in 100 matched pairs (200 test runs). It uses the same Docker stack, resets runtime state and injects faults. The output includes six graphs and SPSS/PSPP syntax in a fresh local_runs folder. See the [benchmark guide](docs/DDQN_BENCHMARK.md) for setup, architecture, statistics and reusing a trained policy.
+
+The [upstream PreGAN+ data and audit](analysis/preganplus_reference/README.md) are separate from measured comparisons. The former simulated comparison is archived under analysis/archive/hypothetical. No measured DDQN or PreGAN+ result is claimed in this checkout.
+
 ## Repository Layout
 
 - `edge-ai-orchestrator/` — Core Python backend & experimentation framework:

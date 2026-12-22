@@ -5,7 +5,7 @@ import types
 from pathlib import Path
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[4]
 BASE = PROJECT_ROOT / "local_runs"
 PROJECT = PROJECT_ROOT / "edge-ai-orchestrator"
 DOCKER = ["docker", "--context", "desktop-linux"]

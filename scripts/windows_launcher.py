@@ -41,7 +41,7 @@ def check_assets(samples):
         print("Dashboards can start, but trained inference needs these files.")
     if samples:
         with (EVAL / "test_manifest.csv").open(encoding="utf-8-sig", newline="") as f:
-            paths = [EVAL / row["image_path"] for row in csv.DictReader(f)]
+            paths = [EVAL / row["image_path"].replace(chr(92), os.sep) for row in csv.DictReader(f)]
         if len(paths) < 12 or not all(p.is_file() for p in paths):
             raise RuntimeError(
                 "Restore the Oxford Pet test images listed in test_manifest.csv."
@@ -68,7 +68,7 @@ def ready():
         return False
 
 
-def start(samples):
+def start(samples, *, ddqn=False):
     driver = subprocess.check_output(
         ["docker", "info", "--format", "{{.CgroupDriver}}"], text=True
     ).strip()
@@ -79,7 +79,8 @@ def start(samples):
     check_assets(samples)
     if samples:
         run(sys.executable, "-c", "import requests, psutil")
-        check_export_dependencies()
+        if not ddqn:
+            check_export_dependencies()
     db = BACKEND / "orchestrator_state_runtime.db"
     if not db.exists():
         db.touch()
@@ -97,6 +98,15 @@ def start(samples):
     if gpu == "0":
         print("Using CPU mode.")
         compose.extend(["-f", "compose.cpu.yml"])
+    deployed = os.getenv("EDGE_DDQN_CHECKPOINT") if not samples else None
+    if deployed:
+        checkpoint = Path(deployed).resolve(strict=True)
+        if not checkpoint.is_file() or checkpoint.name != "ddqn.pt" or checkpoint.parent.name != "policy":
+            raise ValueError("Select the generated policy/ddqn.pt checkpoint")
+        os.environ["EDGE_DDQN_FOLDER"] = checkpoint.parent.as_posix()
+        os.environ["EDGE_DDQN_POLICY"] = "/policy/ddqn.pt"
+    if ddqn or deployed:
+        compose.extend(["-f", "compose.ddqn.yml"])
     run(*compose, "up", "-d", "--build", "--force-recreate")
     for _ in range(120):
         if ready():
@@ -107,6 +117,8 @@ def start(samples):
             "Workers or Streamlit unavailable. Check docker compose logs."
         )
     print("Streamlit http://localhost:8501  |  API http://localhost:8000/docs")
+    if ddqn:
+        return
     try:
         start_web()
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:

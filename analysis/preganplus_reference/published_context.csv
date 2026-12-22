@@ -1,0 +1,4 @@
+metric,value,unit,interpretation,source,doi
+SLO violations,5.68,percent,DeFog rate over the original testbed,Fig. 11 discussion,10.1109/TMC.2023.3330679
+Response time reduction,7,percent,Up to this relative reduction against study baselines,Introduction,10.1109/TMC.2023.3330679
+Task migration reduction,13.9,percent,Relative reduction against study baseline,Introduction,10.1109/TMC.2023.3330679
