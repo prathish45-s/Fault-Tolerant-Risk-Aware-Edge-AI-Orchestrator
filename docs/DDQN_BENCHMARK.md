@@ -14,16 +14,16 @@ $env:EDGE_GPU = "0"
 .\run_project_performance_comparison.bat
 ```
 
-To skip collection and training, choose your existing validation-trained checkpoint. Substitute the folder name from the previous experiment.
+To skip collection and training, choose your existing validation-trained checkpoint. The example reuses the previous successful comparison. For older runs, choose the checkpoint path from the first command.
 
 ```powershell
 Get-ChildItem .\local_runs -Filter ddqn.pt -Recurse
-.\run_project_performance_comparison.bat --checkpoint ".\local_runs\ddqn_TIMESTAMP\policy\ddqn.pt"
+.\run_project_performance_comparison.bat --checkpoint ".\local_runs\preganplus_vs_ddqn\policy\ddqn.pt"
 ```
 
 This copies the checkpoint to the new run. Both systems still need fresh measurements with matched test workloads. Do not use previously reported graph values as trial rows.
 
-The launcher uses the performance profile, recreates the project containers for each phase, resets runtime state and injects faults, including stopping a worker. Finish other work on this stack first. Leave the host idle. The ordinary project and pilot launchers remain available. The benchmark creates a fresh local_runs/preganplus_vs_ddqn_TIMESTAMP directory. Keep the entire directory for reproducibility. An interrupted invocation leaves its records intact. A new invocation starts over to prevent mixing policies.
+The launcher uses the performance profile, recreates the project containers for each phase, resets runtime state and injects faults, including stopping a worker. Finish other work on this stack first. Leave the host idle. The ordinary project and pilot launchers remain available. The benchmark replaces `local_runs/preganplus_vs_ddqn/` only after a successful validation and report export. It automatically retires older generated comparison folders. If a run fails, the previous completed results remain available. Archive important runs outside `local_runs` before starting again, including the training records when reusing a checkpoint. A checkpoint-only run keeps a copy of the model and omits the earlier training folder.
 
 1. **Explore if training.** ddqn_train uses ten seeds (1000–1009) in S1–S5 on validation images only. Each of the 50 runs submits 12 tasks. A reproducible hash of the block and task position picks an eligible edge action. Each placement records its observation, mask and action in checkpoints/completed_runs.jsonl.
 2. **Learn if training.** The trainer uses only the validated exploration ledger. Each task links to the next dispatch in its run, in submission order. Its eventual outcome determines its reward. Overlapping executions can produce delayed feedback. Forced cloud fallback is outside the six actions and ends a segment. Failures are retained. Training requires coverage of all six actions. The frozen policy/ddqn.pt stores hashes, action counts and training settings.
@@ -31,13 +31,13 @@ The launcher uses the performance profile, recreates the project containers for 
 4. **Report.** ddqn200/comparison contains paired.csv, seed_response.csv, paired.sps, baseline_activity.json and six PNGs. Run the syntax in SPSS or PSPP to generate statistical output. It includes the data. To rebuild this export from validated results, run the following from edge-ai-orchestrator, replacing TIMESTAMP with the actual run suffix.
 
 ```powershell
-python -m experiments.ddqn_report ..\local_runs\preganplus_vs_ddqn_TIMESTAMP\ddqn200
+python -m experiments.ddqn_report ..\local_runs\preganplus_vs_ddqn\ddqn200
 ```
 
 To use the trained policy later, from the repository root run
 
 ```powershell
-$env:EDGE_DDQN_CHECKPOINT = (Resolve-Path .\local_runs\ddqn_TIMESTAMP\policy\ddqn.pt).Path
+$env:EDGE_DDQN_CHECKPOINT = (Resolve-Path .\local_runs\preganplus_vs_ddqn\policy\ddqn.pt).Path
 .\run_project_performance.bat
 ```
 

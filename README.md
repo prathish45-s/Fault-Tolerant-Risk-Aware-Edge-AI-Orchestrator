@@ -6,9 +6,21 @@ A fault-tolerant, risk-aware multi-action orchestrator for continuous PyTorch im
 
 ## Paper comparison · PreGAN+ and Risk-Aware Double DQN
 
-Run **run_project_performance_comparison.bat** after preparing the Oxford Pet data and both classifiers. It compares only the PreGAN+ frozen Docker adaptation and Risk-Aware Double DQN in 100 matched pairs (200 test runs). Supply `--checkpoint` followed by the path to your previous `policy/ddqn.pt` to reuse the trained DDQN. Without it, 50 validation runs train a new policy first. The bundled baseline uses the authors' simulator weights. The original paper used a different testbed and online fine-tuning. It uses the same Docker stack, resets runtime state and injects faults. The output includes six graphs and SPSS/PSPP syntax in a fresh local_runs folder. See the [benchmark guide](docs/DDQN_BENCHMARK.md) for setup, architecture, statistics and reusing a trained policy.
+Run **run_project_performance_comparison.bat** after preparing the Oxford Pet data and both classifiers. It compares only the PreGAN+ frozen Docker adaptation and Risk-Aware Double DQN in 100 matched pairs (200 test runs). Supply `--checkpoint` followed by the path to your previous `policy/ddqn.pt` to reuse the trained DDQN. Without it, 50 validation runs train a new policy first. The bundled baseline uses the authors' simulator weights. The original paper used a different testbed and online fine-tuning. It uses the same Docker stack, resets runtime state and injects faults. The output includes six graphs and SPSS/PSPP syntax in `local_runs/preganplus_vs_ddqn/ddqn200/comparison/`. See the [benchmark guide](docs/DDQN_BENCHMARK.md) for setup, architecture, statistics and reusing a trained policy.
 
 The [upstream PreGAN+ data and audit](analysis/preganplus_reference/README.md) are separate from measured comparisons. The former simulated comparison is archived under analysis/archive/hypothetical. No measured DDQN or PreGAN+ result is claimed in this checkout.
+
+### Keeping only the latest results
+
+Each launcher replaces its own results after validation and graph export succeed. The paper comparison and pilot are kept separately. Copy anything you want to archive outside `local_runs` before running again. Keep personal files outside the two output folders.
+
+To clean up timestamped folders immediately, close open SPSS files and run the following from the repository root. Future successful launches also clean up older outputs for that workflow.
+
+```powershell
+python scripts/local_runs.py --cleanup
+```
+
+The cleanup keeps a validated result for each workflow, skips folders with custom files or links and removes the old Matplotlib font cache. If only older DDQN experiments exist, it keeps the latest complete one under its original name until the first successful paper comparison. Docker's working policy, staging files and plot cache stay under the ignored `.benchmark-cache/` directory.
 
 ## Repository Layout
 
@@ -46,20 +58,20 @@ After the one-time setup below, start Docker Desktop in Linux container mode. Us
 
 Both launchers rebuild and recreate project containers, interrupting any active work. Use only one at a time. They select GPU mode if `nvidia-smi` is on PATH. For CPU-only Docker, run `set EDGE_GPU=0` in Command Prompt before launching the batch file from that window. Stop services with `docker compose down` from `edge-ai-orchestrator` and close the React terminal.
 
-The pilot runs all four project schedulers across five scenarios and seeds 0–9 with 12 tasks per run. Each launch creates a fresh `local_runs/pilot_200_YYYYMMDD_HHMMSS/` folder containing raw results, integrity checks and SPSS export files. A successful pilot produces 50 matched rows. Keep the full 600-run design for more precise estimates, especially rare recovery events. Neither design includes PreGAN+.
+The pilot runs all four project schedulers across five scenarios and seeds 0–9 with 12 tasks per run. Each successful launch replaces the `local_runs/pilot_200/` folder containing raw results, integrity checks and SPSS export files. A successful pilot produces 50 matched rows. Keep the full 600-run design for more precise estimates, especially rare recovery events. Neither design includes PreGAN+.
 
 ### Open the updated pilot graphs
 
-After validation the launcher prints the path to `local_runs/pilot_200_<timestamp>/comparison/six_graphs.spv`. Each run keeps its own comparison. The 600-run reference remains unchanged. The optional React dashboard can be unavailable without blocking the experiment.
+After validation the launcher prints the path to `local_runs/pilot_200/comparison/six_graphs.spv`. The 600-run reference remains unchanged. The optional React dashboard can be unavailable without blocking the experiment.
 
 - The pilot folder contains the four-scheduler wide CSV and analysis syntax (50 matched blocks).
 - Its `comparison` subfolder contains the six static charts, `measured.csv`, `measured.sav` and `measured.sps`. The comparison dataset contains 50 Proposed runs and one PreGAN+ literature summary with separate fields. Do not count it as a run. Set the SPSS working directory to this subfolder before running the syntax for editable charts.
 - The launcher installs missing graph packages in the active virtual environment. With system Python, install them using `python -m pip install pandas matplotlib pyreadstat`.
 
-To rebuild a completed pilot without starting Docker or repeating the benchmark, use PowerShell from the repository root and substitute your actual folder name.
+To rebuild a completed pilot without starting Docker or repeating the benchmark, use PowerShell from the repository root.
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\windows_launcher.py --export-only "local_runs\pilot_200_YYYYMMDD_HHMMSS"
+.\.venv\Scripts\python.exe scripts\windows_launcher.py --export-only "local_runs\pilot_200"
 ```
 
 ## Quick Start (After Cloning)

@@ -6,10 +6,14 @@ import shutil
 import json
 import os
 import sys
-from datetime import datetime
 from urllib.request import urlopen
 
-from windows_launcher import API, BACKEND, ROOT, check_assets, run, start
+if __package__:
+    from .local_runs import CACHE, PAPER, new_run
+    from .windows_launcher import API, BACKEND, ROOT, check_assets, run, start
+else:
+    from local_runs import CACHE, PAPER, new_run
+    from windows_launcher import API, BACKEND, ROOT, check_assets, run, start
 
 sys.path.insert(0, str(BACKEND))
 from experiments.experiment_framework import ddqn_manifest, run_experiment
@@ -29,23 +33,36 @@ def main():
     check_assets(samples=True)
     for split in (("test",) if args.checkpoint else ("validation", "test")):
         ddqn_manifest(split)
+    os.environ.setdefault("MPLCONFIGDIR", str(ROOT / CACHE / "matplotlib"))
     run(sys.executable, "-c", "import torch, matplotlib")
-    root = ROOT / "local_runs" / datetime.now().strftime("preganplus_vs_ddqn_%Y%m%d_%H%M%S")
+    destination = ROOT / "local_runs" / PAPER
+    with new_run(ROOT, PAPER) as staging:
+        print("Results will replace", destination, "after validation and export.")
+        compare(staging, args.checkpoint)
+    print("Open", destination / "ddqn200/comparison/paired.sps", "or the six PNG charts alongside it.")
+
+
+def compare(root, checkpoint):
+    # Docker Desktop can lock a bind mount. Keep it out of the replaceable tree.
+    runtime = ROOT / CACHE / "runtime-policy"
+    runtime.mkdir(exist_ok=True)
     policy_dir = root / "policy"
     policy_dir.mkdir(parents=True)
     policy = policy_dir / "ddqn.pt"
-    os.environ["EDGE_DDQN_FOLDER"] = policy_dir.as_posix()
-    print("Saving results in", root)
+    os.environ["EDGE_DDQN_FOLDER"] = runtime.as_posix()
     modes = ("ddqn_train", "ddqn200")
-    if args.checkpoint:
-        shutil.copyfile(args.checkpoint, policy)
+    if checkpoint:
+        shutil.copyfile(checkpoint, policy)
         modes = ("ddqn200",)
-        print("Reusing the frozen DDQN from", args.checkpoint)
+        print("Reusing the frozen DDQN from", checkpoint)
     for mode in modes:
         collecting = mode == "ddqn_train"
         folder = root / mode
         os.environ["EDGE_DDQN_POLICY"] = "collect" if collecting else "/policy/ddqn.pt"
         os.environ["EDGE_PREGANPLUS"] = "0" if collecting else "1"
+        if not collecting:
+            shutil.copyfile(policy, runtime / "ddqn.pt.tmp")
+            (runtime / "ddqn.pt.tmp").replace(runtime / "ddqn.pt")
         start(samples=True, ddqn=True)
         if not collecting:
             digest = hashlib.sha256(policy.read_bytes()).hexdigest()
@@ -63,7 +80,6 @@ def main():
             export(folder)
             print("PreGAN+ frozen adaptation activity:",
                   json.loads((folder / "experiment_metadata.json").read_text())["preganplus_transfer"])
-            print("Open", folder / "comparison" / "paired.sps", "or the six PNG charts alongside it.")
 
 
 if __name__ == "__main__":

@@ -9,9 +9,13 @@ import socket
 import subprocess
 import sys
 import time
-from datetime import datetime
 from pathlib import Path
 from urllib.request import urlopen
+
+if __package__:
+    from .local_runs import CACHE, PILOT, new_run
+else:
+    from local_runs import CACHE, PILOT, new_run
 
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "edge-ai-orchestrator"
@@ -218,28 +222,26 @@ def export(folder):
     run(
         sys.executable, ROOT / "analysis/SPSS/comparison/generate.py", "--pilot", folder
     )
-    print("Open the updated graphs:", folder / "comparison/six_graphs.spv")
 
 
 def benchmark():
-    folder = ROOT / "local_runs" / datetime.now().strftime("pilot_200_%Y%m%d_%H%M%S")
-    folder.mkdir(parents=True, exist_ok=False)
-    print("Saving benchmark to", folder, flush=True)
-    run(
-        sys.executable,
-        "-u",
-        "experiments/experiment_framework.py",
-        "--api",
-        API,
-        "--seeds",
-        *SEEDS,
-        "--tasks",
-        "12",
-        "--output-dir",
-        folder,
-    )
-    export(folder)
-    print("200 runs validated. Results and SPSS files:", folder)
+    with new_run(ROOT, PILOT) as staging:
+        start(samples=True)
+        run(
+            sys.executable,
+            "-u",
+            "experiments/experiment_framework.py",
+            "--api",
+            API,
+            "--seeds",
+            *SEEDS,
+            "--tasks",
+            "12",
+            "--output-dir",
+            staging,
+        )
+        export(staging)
+    return ROOT / "local_runs" / PILOT
 
 
 if __name__ == "__main__":
@@ -249,12 +251,17 @@ if __name__ == "__main__":
     modes.add_argument("--export-only", type=Path, metavar="PILOT_FOLDER")
     args = parser.parse_args()
     try:
-        if args.export_only:
-            check_export_dependencies()
-            export(args.export_only.resolve())
+        if args.export_only or args.samples:
+            os.environ.setdefault("MPLCONFIGDIR", str(ROOT / CACHE / "matplotlib"))
+            if args.export_only:
+                check_export_dependencies()
+                folder = args.export_only.resolve()
+                export(folder)
+            else:
+                folder = benchmark()
+            print("Open the updated graphs:", folder / "comparison/six_graphs.spv")
+            print("200 runs validated. Results and SPSS files:", folder)
         else:
-            start(args.samples)
-            if args.samples:
-                benchmark()
+            start(samples=False)
     except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
         sys.exit(f"Launcher stopped: {error}")

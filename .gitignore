@@ -33,5 +33,6 @@ blob-report/
 edge-ai-orchestrator/experiments/results/research_validation/playwright-artifacts/
 edge-ai-orchestrator/experiments/results/research_validation/frontend_e2e_report.json
 
-# Timestamped local Windows benchmark results
+# Local results, temporary exports, Docker policy mount and plot cache
 /local_runs/
+/.benchmark-cache/
